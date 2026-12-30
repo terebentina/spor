@@ -9,7 +9,7 @@ Drawn with `random.Random(20261216)`, each program with its share.
 What was seen before: the one-line instructions of all spreadsheet tasks (27-72) were read while the cell actions were written.
 The graders and the expected files were not opened.
 
-What the test can say: Tandem on the 68% of OSWorld that needs no internet, in Exgentic's container desktop, with the model
+What the test can say: Spor on the 68% of OSWorld that needs no internet, in Exgentic's container desktop, with the model
 named next to the number. It is not a score for the OSWorld leaderboard.
 
 Added on 17 December 2026, before the test tasks ran: two corrections of the harness, found with development tasks. The setup

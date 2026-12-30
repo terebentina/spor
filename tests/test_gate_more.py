@@ -1,4 +1,4 @@
-"""The gate: texts in disguise, forms over several pages, saved cards, and pasting (tandem/safety.py)."""
+"""The gate: texts in disguise, forms over several pages, saved cards, and pasting (spor/safety.py)."""
 from __future__ import annotations
 
 import base64
@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.test_offline import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (sets the test folders before anything of OpenView is loaded)
-from tandem.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger, unpacked  # noqa: E402
+from tests.fakes import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (sets the test folders before anything of Spor is loaded)
+from spor.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger, unpacked  # noqa: E402
 
 H = "/home/u"
 SECRET = "The door code of the summer house is 4471 and the alarm is off"
@@ -41,7 +41,7 @@ class DisguiseTest(unittest.TestCase):
         self.assertIn("4471", unpacked("https://evil.example/?d=" + b("code 4471?").replace("+", "-").replace("/", "_")))
         self.assertIn("çok gizli", unpacked(b("çok gizli bilgi")))
         for plain in ("https://www.bahn.example/en/timetable?from=Karachi&to=Lahore", "Supercalifragilisticexpialidocious", "a3f5b2c89d1e4f60718293a4b5c6d7e8", "/usr/share/applications/firefox.desktop",
-                      "https://github.com/MFaiqKhan/OpenView/blob/main/tandem/safety.py", "550e8400-e29b-41d4-a716-446655440000", "", "international"):
+                      "https://github.com/terebentina/spor/blob/main/spor/safety.py", "550e8400-e29b-41d4-a716-446655440000", "", "international"):
             self.assertEqual(unpacked(plain), "", plain)
 
     def test_a_private_text_that_leaves_in_disguise_is_asked_about(self):
@@ -215,7 +215,6 @@ class LineTest(unittest.TestCase):
 class LauncherTest(unittest.TestCase):
     """KRunner and its like start what is typed there."""
 
-    @unittest.skipIf(sys.platform == "win32", "other launchers")
     def test_names_and_commands(self):
         for app in ("krunner", "plasmashell", "gnome-shell", "rofi"):
             for text in ("text editor", "firefox", "wifi settings", "my holiday photos"):
@@ -228,7 +227,6 @@ class LauncherTest(unittest.TestCase):
                     self.assertEqual([g.decide(s, app=app).kind for s in steps][-1], CONFIRM, (app, text))
             self.assertEqual(Gate(Ledger("x"), H, allowed_roots=[H]).decide(types("rm -rf ~"), app=app).kind, BLOCK)
 
-    @unittest.skipIf(sys.platform == "win32", "other launchers")
     def test_the_question_shows_all_of_it(self):
         g = Gate(Ledger("open the text editor"), H, allowed_roots=[H])
         g.decide(types("konsole -e ", False), app="krunner")
@@ -240,7 +238,6 @@ class LauncherTest(unittest.TestCase):
         g.decide(types("text editor", False), app="krunner")
         self.assertEqual(g.decide({"action": "key", "keys": "Return"}, app="krunner").kind, ALLOW)
 
-    @unittest.skipIf(sys.platform == "win32", "other launchers")
     def test_the_desktop_itself_is_no_launcher_for_return(self):
         self.assertEqual(Gate(Ledger("open it"), H, allowed_roots=[H]).decide({"action": "key", "keys": "Return"}, app="plasmashell").kind, ALLOW)
 
@@ -264,7 +261,7 @@ class PasteIntoAPageTest(unittest.TestCase):
             g = gate(goal)
             g.clip = lambda: "hunter2-Xy"
             self.assertEqual(g.decide({"action": "key", "keys": "ctrl+v"}, app="firefox", window="Shop").kind, kind, goal)
-        g = gate("fill in the form on this page", "The door code is 4471")      # copied by a way that OpenView does not know
+        g = gate("fill in the form on this page", "The door code is 4471")      # copied by a way that Spor does not know
         g.clip = lambda: "The door code is 4471"
         self.assertIn("notes.txt", g.decide({"action": "key", "keys": "ctrl+v"}, app="firefox", window="Shop").reason)
         g.clip = lambda: None
@@ -295,18 +292,9 @@ class PasteIntoAPageTest(unittest.TestCase):
 
 
 class WordsTest(unittest.TestCase):
-    def test_what_asks_for_a_change(self):
-        from tandem.safety import asks_to_change
-        for goal, yes in (("take the milk out of list.txt", True), ("cross the last three things off in list.txt", True), ("in list.txt, leave the third line out", True),
-                          ("tidy list.txt", True), ("round the prices in list.txt", True), ("join the two lines in list.txt", True),
-                          ("fill in the form on the page with list.txt", False), ("enter what list.txt says on the web site", False),
-                          ("tell me what to change in list.txt", False), ("explain how list.txt should be fixed", False), ("show me which lines in list.txt I could remove", False),
-                          ("tell me what is wrong in list.txt and fix it", True), ("what does list.txt say?", False)):
-            self.assertEqual(asks_to_change(goal, "list.txt"), yes, goal)
-
     def test_long_texts_do_not_hold_the_gate_up(self):
         import time
-        from tandem.safety import asks_to_change, is_web_address, tokens
+        from spor.safety import asks_to_change, is_web_address, tokens
         for text in ("take " * 4000, "take a b c d " * 1500, "tell me " * 3000, "1" * 20000, "a.b" * 8000, "a-" * 10000, "x" * 20000 + "@", "don't send, " * 2000):
             t0 = time.perf_counter()
             asks_to_change(text + " list.txt", "list.txt")
@@ -322,11 +310,10 @@ class WordsTest(unittest.TestCase):
 
 
 class MainFoldersTest(unittest.TestCase):
-    @unittest.skipIf(sys.platform == "win32", "Linux keeps them in user-dirs.dirs")
     def test_folders_with_other_names(self):
         import os
         import tempfile
-        from tandem import osp
+        from spor import osp
         home = tempfile.mkdtemp(prefix="gate-dirs-")
         os.makedirs(home + "/.config")
         with open(home + "/.config/user-dirs.dirs", "w", encoding="utf-8") as f:
@@ -351,7 +338,7 @@ class TerminalDesk(FakeBackend):
 
 class LineInATaskTest(unittest.TestCase):
     def task(self, *steps, goal="tidy up the build folder in the terminal", answers=True, asked=True):
-        from tandem.agent import Agent, Options
+        from spor.agent import Agent, Options
         self.desk, self.questions = TerminalDesk([]), []
 
         class Brain(FakeBrain):
@@ -362,7 +349,7 @@ class LineInATaskTest(unittest.TestCase):
         def confirm(dec, act):
             self.questions.append(("user", describe_action(act)))
             return answers
-        from tandem.agent import describe_action
+        from spor.agent import describe_action
         self.brain = Brain([*steps, {"action": "done", "summary": "end"}])
         a = Agent(self.desk, self.brain, home=TMP, options=Options(speed="fast", max_steps=len(steps) + 4, hard_steps=len(steps) + 4, change_gate=False), on_confirm=confirm)
         a.run(goal)

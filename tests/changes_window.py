@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent)]
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
 sb = Sandbox("changes", 79, kind="wayland").start(fresh=True)
@@ -36,15 +36,15 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     os.environ["XDG_CONFIG_HOME"] = str(sb.home / ".config")
-    os.environ["TANDEM_DATA"] = str(sb.home / "data")
+    os.environ["SPOR_DATA"] = str(sb.home / "data")
     import gi
     gi.require_version("Atspi", "2.0")
     from gi.repository import Atspi
     from PIL import Image, ImageDraw
-    from tandem import whatchanged as W
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
-    from tandem.rewind import Rewind
+    from spor import whatchanged as W
+    from spor.backends import wayland
+    from spor.overlay import Overlay
+    from spor.rewind import Rewind
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start()
@@ -103,7 +103,7 @@ try:
     ov.close()
 
     # ---- the window
-    env = {**sb.app_env("gtk"), "TANDEM_DATA": os.environ["TANDEM_DATA"], "NO_AT_BRIDGE": "0", "GTK_A11Y": "atspi"}
+    env = {**sb.app_env("gtk"), "SPOR_DATA": os.environ["SPOR_DATA"], "NO_AT_BRIDGE": "0", "GTK_A11Y": "atspi"}
     root = str(Path(__file__).resolve().parent.parent)
 
     def find(pred, at=None, depth=0):
@@ -141,7 +141,7 @@ try:
             Image.fromarray(b.frame()[0]).save(out / f"{name}.png")
 
     for theme in ("dark", "light"):
-        p = subprocess.Popen([sys.executable, "-m", "tandem.cli", "changes", rw.session], cwd=root, env={**env, "ADW_DEBUG_COLOR_SCHEME": f"prefer-{theme}"},
+        p = subprocess.Popen([sys.executable, "-m", "spor.cli", "changes", rw.session], cwd=root, env={**env, "ADW_DEBUG_COLOR_SCHEME": f"prefer-{theme}"},
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         t0 = time.time()
         win = wait_for(lambda: find(lambda c: c.get_role_name() in ("frame", "window") and c.get_name() == "What changed"), 12)

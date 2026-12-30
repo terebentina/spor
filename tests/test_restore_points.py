@@ -11,8 +11,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fakes import TMP  # noqa: E402  (first: it points trash and data at a temporary folder)
-from tandem import osp, rewind  # noqa: E402
-from tandem.rewind import Rewind, first_copy, prune  # noqa: E402
+from spor import rewind  # noqa: E402
+from spor.rewind import Rewind, first_copy, prune  # noqa: E402
 
 LONG_AGO = time.time() - 3600
 
@@ -61,9 +61,8 @@ class NotReadTest(Base):
         (self.root / "f3.txt").write_text("text X")                                  # as long as before
         with mock.patch.object(rewind, "_fingerprint", lambda p, *more: read.append(Path(p).name) or real(p, *more)), self.later():
             self.assertEqual(self.told(rw.changes(0)), [("modified", "f3.txt")])
-            self.assertEqual(set(read), {"f3.txt"} if not osp.WINDOWS else set(read))
+            self.assertEqual(set(read), {"f3.txt"})
 
-    @unittest.skipIf(osp.WINDOWS, "no such note there")
     def test_a_program_that_sets_the_date_back_is_noticed(self):
         """exiftool -P and others keep the date of a file; with the same size nothing else would tell."""
         p = self.put("photo.jpg", "AAAA")
@@ -96,10 +95,9 @@ class NotReadTest(Base):
         (self.root / "kind").unlink()
         (self.root / "kind").mkdir()
         want = [("added", "dir/new"), ("added", "newdir/"), ("modified", "edit"), ("removed", "kind"), ("added", "kind/"), ("removed", "go")]
-        if not osp.WINDOWS:
-            (self.root / "mode").chmod(0o700)
-            (self.root / "link").symlink_to("same")
-            want += [("modified", "mode"), ("added", "link")]
+        (self.root / "mode").chmod(0o700)
+        (self.root / "link").symlink_to("same")
+        want += [("modified", "mode"), ("added", "link")]
         self.assertEqual(self.told(rw.changes(0)), sorted(want))
         rw.mark_end(rw.changes(0))
         rw.restore(0)
@@ -121,7 +119,7 @@ class NotReadTest(Base):
 
 @mock.patch.object(rewind, "_shares", lambda root, store: False)
 class RealCopyTest(Base):
-    """ext4 and Windows: every task used to copy up to 2 GB of each folder again."""
+    """ext4: every task used to copy up to 2 GB of each folder again."""
 
     def two(self, change=lambda: None, **kw):
         a = self.rw("a", **kw)
@@ -168,7 +166,6 @@ class RealCopyTest(Base):
         b.restore(0)
         self.assertEqual((self.root / "a.txt").read_text(), "one")
 
-    @unittest.skipIf(osp.WINDOWS, "no such note there")
     def test_a_file_changed_with_its_old_date_is_copied_again(self):
         p = self.put("a.txt", "one")
         a = self.rw("a")
@@ -231,23 +228,7 @@ class RealCopyTest(Base):
             r = b.snapshot("s")["roots"][0]
         self.assertEqual(sorted(p.name for p in Path(r["path"]).iterdir()), ["a.txt", "b.txt"])
 
-    def test_what_is_only_in_the_cloud_is_not_downloaded(self):
-        self.put("here.txt")
-        self.put("cloud.docx")
-        real = rewind._stats
-
-        def stats(root, *more):
-            out = real(root, *more)
-            if os.path.samefile(root, self.root):
-                out["cloud.docx"] = mock.Mock(st_mode=out["cloud.docx"].st_mode, st_size=99, st_mtime_ns=1, st_ctime_ns=1, st_ino=7, st_file_attributes=0x400000 | 0x20)
-            return out
-        with mock.patch.object(rewind, "_stats", stats), mock.patch.object(rewind.shutil, "copy2", wraps=rewind.shutil.copy2) as copy:
-            rw = self.rw()
-            self.assertEqual(rw.snapshot("s")["roots"][0]["missing"], {"cloud.docx": [99, 1, 7]})
-            self.assertEqual([Path(c.args[0]).name for c in copy.call_args_list], ["here.txt"])
-            self.assertEqual(rw.changes(0), [])
-
-    def test_the_first_copy_is_made_when_openview_starts(self):
+    def test_the_first_copy_is_made_when_spor_starts(self):
         self.put("a.txt")
         with self.later():
             self.assertTrue(first_copy([str(self.root), str(self.dir / "nothing here")], self.store))
@@ -285,8 +266,8 @@ class WhileTheModelThinksTest(unittest.TestCase):
     """The restore point is made at the same time as the first question, but nothing is done before it is there."""
 
     def run_with(self, snapshot, steps=None):
-        from test_offline import FakeBackend, FakeBrain, el
-        from tandem.agent import Agent, Options
+        from tests.fakes import FakeBackend, FakeBrain, el
+        from spor.agent import Agent, Options
         done = []
 
         class RW:
@@ -301,7 +282,7 @@ class WhileTheModelThinksTest(unittest.TestCase):
         return a, b, a.run("do it"), done, warned
 
     def test_nothing_is_done_before_it_is_there(self):
-        from test_offline import FakeBackend
+        from tests.fakes import FakeBackend
         real, order = FakeBackend.click, []
 
         def slow(done):

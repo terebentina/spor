@@ -10,7 +10,7 @@ import types
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 sb = Sandbox("mcplive", 77, kind="wayland").start(fresh=True)
 ok = []
@@ -45,13 +45,13 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     os.environ["XDG_CONFIG_HOME"] = str(sb.home / ".config")
-    os.environ["TANDEM_DATA"] = str(sb.dir / "data")
-    from tandem import mcp
-    from tandem.agent import Options
-    from tandem.backends import wayland
-    from tandem.brain import NoModel
-    from tandem.overlay import Overlay
-    from tandem.session import Session
+    os.environ["SPOR_DATA"] = str(sb.dir / "data")
+    from spor import mcp
+    from spor.agent import Options
+    from spor.backends import wayland
+    from spor.brain import NoModel
+    from spor.overlay import Overlay
+    from spor.session import Session
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start()

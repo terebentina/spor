@@ -1,8 +1,11 @@
 # Clicking by position when the screen moves
 
-22 and 23 December 2026. Code: `tandem/follow.py`, `tandem/lead.py`, `tandem/aim.py`, and `click` in the backends. Benches:
+22 and 23 December 2026. Code: `spor/follow.py`, `spor/lead.py`, `spor/aim.py`, and `click` in the backends. Benches:
 `bench/moving_targets.py`, `bench/follow_capture.py`, `bench/follow_eval.py`, `bench/moving_model.py` with the page
 `bench/moving_test.html`, which any agent can play.
+
+The hashes below are of the files as they were measured. The program got another name afterwards, so `spor/aim.py`, `spor/brain.py`,
+`spor/backends/base.py`, `bench/follow_eval.py`, `bench/moving_model.py` and `bench/moving_targets.py` have others now; only names in them changed.
 
 ## In short
 
@@ -10,7 +13,7 @@ The model points at a place in a picture and answers seconds later (median 3.1 s
 tenth). If the page moved meanwhile, a click at that place hits something else. 226 of 2,585 clicks in those logs (9 %) had no
 listed button behind them that could be asked where it is now. Until today these went to the old place.
 
-Now OpenView follows the thing itself, in the pictures the screen showed while the model was thinking, and if it is still
+Now Spor follows the thing itself, in the pictures the screen showed while the model was thinking, and if it is still
 moving it aims at where it will be when the button is pressed.
 
 The main results, each registered before it was run:
@@ -19,7 +22,7 @@ The main results, each registered before it was run:
   pointed. With a model that watches live video: 23 of 24 against 0 of 24.
 - **Buttons that keep moving, with the place handed over:** 166 of 168 hit after one second of thinking, 84 of 84 after three.
 - **Real websites that changed between two pictures:** where the thing had moved, the click went to the right new place in 78 % of the
-  cases (21 % without a check). It never went to something else (0 of 607 clicks; 63 % without a check). In the other cases OpenView did
+  cases (21 % without a check). It never went to something else (0 of 607 clicks; 63 % without a check). In the other cases Spor did
   not click and the model looked again. This was the fourth try; the first three failed their marks.
 
 **OpenAI Skydive was not run.** It is a paid app without an API and without a Linux version, and OpenAI has not published how
@@ -35,14 +38,14 @@ A click on a listed button was already checked right before it is made: the prog
 what it says. A click by position has nobody to ask. There is only the picture the model decided on, and what the screen
 showed since then.
 
-**1. Ask the neighbours (`tandem/follow.py`, two pictures).** The usual way is to cut out a patch around the point and to look
-for it again. That fails where it matters most: ten equal "Follow" buttons have ten equal patches. So OpenView finds every
+**1. Ask the neighbours (`spor/follow.py`, two pictures).** The usual way is to cut out a patch around the point and to look
+for it again. That fails where it matters most: ten equal "Follow" buttons have ten equal patches. So Spor finds every
 place that looks like the target and asks the things around the target which of them went along. A name to the left, a price
 below, the line above: each found again at the same distance is evidence for one place and against the others. The result is a
 probability. Below 0.80 it does not click; it tells the model why, and the model looks again.
 
-**2. Replay the film (`tandem/lead.py`, `replay`).** Two pictures seconds apart leave out what happened in between. While the
-model thinks, OpenView keeps half-size gray copies of every new picture of the screen (a screen that stands still sends none
+**2. Replay the film (`spor/lead.py`, `replay`).** Two pictures seconds apart leave out what happened in between. While the
+model thinks, Spor keeps half-size gray copies of every new picture of the screen (a screen that stands still sends none
 and costs nothing). They never leave this computer's memory, and they go when the task is over, or after 90 s without a
 click. When the answer comes, it follows the target through them step by step. From one picture to the next a thing moves only
 a little, so ten equal buttons cannot be mixed up. What is around it has to go along, stay where it was (a thing that slides
@@ -51,23 +54,23 @@ over the page), or slide out of the frame it moves in.
 **3. Stay on it, and aim ahead (`lock`).** If it is still moving, it is found in full size in the newest picture, its color and
 surroundings are compared again, and it is followed live in the next few pictures, each searched only as far around as the
 thing can have come. The click goes to where it will be when the button is pressed, worked out once more at the moment the mouse
-moves. If a small delay would hit a lookalike, OpenView waits for a better moment, up to 0.6 s. A click that is not made within
+moves. If a small delay would hit a lookalike, Spor waits for a better moment, up to 0.6 s. A click that is not made within
 60 ms of its aim is not made at all.
 
 **4. It has been here before (`before` and `ahead`).** Going straight on is wrong for a thing that turns. But most things that
 keep moving do the same again and again: a ticker starts over, a card bounces off the same walls, something goes around in a
-circle. So OpenView looks in the film for an earlier moment at which the thing was at the same place and on the same way for
+circle. So Spor looks in the film for an earlier moment at which the thing was at the same place and on the same way for
 0.2 s, left/right and up/down each by itself, and lets it go on as it did then. Where that and going straight on agree, the
 middle of the two is taken. Where they don't, what it did before counts.
 
-**5. The click's own echo tells how far ahead (`_echo` and `lag` in `tandem/backends/wayland.py`).** How far ahead to aim
+**5. The click's own echo tells how far ahead (`_echo` and `lag` in `spor/backends/wayland.py`).** How far ahead to aim
 depends on the computer, the browser and how busy both are. The picture is old when it arrives, and the click arrives late.
 Neither can be read off directly, but their sum can: it is the time from telling the mouse to go somewhere until the picture
 changes there. Most buttons change their look under the pointer, so every click measures it, also one on something that moves:
-then the thing is watched where it goes, until it gets lighter or darker (`Way.other`). OpenView aims ahead by the median of the
+then the thing is watched where it goes, until it gets lighter or darker (`Way.other`). Spor aims ahead by the median of the
 last five clicks in that program. No setting, no calibration step. Without any such click it takes 100 ms.
 
-**6. One moment (`_read_from` in `tandem/agent.py`).** Where nothing is listed, OpenView reads the words in the picture and gives
+**6. One moment (`_read_from` in `spor/agent.py`).** Where nothing is listed, Spor reads the words in the picture and gives
 them to the model with their places. The click then has to start from that same picture. Until the first real model played the
 test page it started from one taken a few tenths of a second later, and nine of twelve clicks went beside the button.
 
@@ -86,9 +89,9 @@ clicks by itself.
 | Who clicks | 60 px/s | 120 px/s | 240 px/s | 480 px/s | all (95 % interval) | another button |
 |---|---|---|---|---|---|---|
 | deepseek-v4.1-flash, click where it pointed | 0 of 12 | 0 of 12 | 2 of 12 | 2 of 12 | 4 of 48 = 8 % (3-20) | 4 |
-| **the same model with OpenView's aiming** | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | **48 of 48 = 100 % (93-100)** | **0** |
+| **the same model with Spor's aiming** | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | **48 of 48 = 100 % (93-100)** | **0** |
 | Gemini Live, which watches video, click where it pointed | 0 of 6 | 0 of 6 | 0 of 6 | 0 of 6 | 0 of 24 = 0 % (0-14) | 2 |
-| **the same model with OpenView's aiming** | 6 of 6 | 6 of 6 | 5 of 6 | 6 of 6 | **23 of 24 = 96 % (80-99)** | **0** |
+| **the same model with Spor's aiming** | 6 of 6 | 6 of 6 | 5 of 6 | 6 of 6 | **23 of 24 = 96 % (80-99)** | **0** |
 
 Registered before the runs, in Firefox and in Chrome, on rounds that had not been seen. The marks were 85 % hit, at most one click on
 another button, and 40 points more than without the aiming. The rows of Gemini Live were registered as an extra without a mark. A
@@ -108,20 +111,20 @@ looking is the true one, so this measures what happens between looking and click
 | the same, but it looks for the button once more right before the click (first round) | 20 of 30 | 6 of 30 | 0 of 22 | 26 of 82 = 32 % (23-42) | 5 |
 | a live model that points perfectly, 0.3 s late (second round) | 21 of 30 | 0 of 30 | 0 of 24 | 21 of 84 = 25 % (17-35) | 0 |
 | a live model that points perfectly, 0.2 s late (second round) | 30 of 30 | 16 of 29 | 0 of 23 | 46 of 82 = 56 % (45-66) | 5 |
-| **OpenView, by position, after 1 s of thinking** | 60 of 60 | 60 of 60 | 46 of 48 | **166 of 168 = 99 % (96-100)** | **0** |
-| **OpenView, by number, after 1 s of thinking** | 30 of 30 | 30 of 30 | 19 of 19 | **79 of 79 = 100 % (95-100)** | **0** |
+| **Spor, by position, after 1 s of thinking** | 60 of 60 | 60 of 60 | 46 of 48 | **166 of 168 = 99 % (96-100)** | **0** |
+| **Spor, by number, after 1 s of thinking** | 30 of 30 | 30 of 30 | 19 of 19 | **79 of 79 = 100 % (95-100)** | **0** |
 
 | After 3 s of thinking | 60 px/s | 120 px/s | 180 px/s | all (95 % interval) | another button |
 |---|---|---|---|---|---|
-| **OpenView, by position** | 30 of 30 | 30 of 30 | 24 of 24 | 84 of 84 = 100 % (96-100) | 0 |
-| **OpenView, by number** (second round) | 30 of 30 | 29 of 30 | 22 of 24 | 81 of 84 = 96 % (90-99) | 0 |
+| **Spor, by position** | 30 of 30 | 30 of 30 | 24 of 24 | 84 of 84 = 100 % (96-100) | 0 |
+| **Spor, by number** (second round) | 30 of 30 | 29 of 30 | 22 of 24 | 81 of 84 = 96 % (90-99) | 0 |
 
-The test was registered and run three times. The rows of OpenView come from the third round, with the code as it is now, unless they
+The test was registered and run three times. The rows of Spor come from the third round, with the code as it is now, unless they
 say something else. Why more thinking does not hurt: the film shows the whole way the button went, so it does not matter how old the
 model's picture is.
 
 Two clicks of 168 by position hit nothing, both at 480 px/s in Chrome. In the second round three by number were refused after 3 s, so
-the model would have had to look again. No click of OpenView hit another button, in all three rounds together.
+the model would have had to look again. No click of Spor hit another button, in all three rounds together.
 
 In the first round, clicks by number failed the mark: 63 of 80 right. Chrome had listed the old place of 17 buttons. That led
 to the two witnesses above. Clicks by position passed all three rounds.
@@ -135,11 +138,11 @@ what the papers describe (see below), not their code.
 
 | Method | it stayed: clicked | it moved: clicked at the right new place | clicks on something else |
 |---|---|---|---|
-| no check (OpenView until today) | 100 % | 21 % | 690 of 1,098 = 63 % |
+| no check (Spor until today) | 100 % | 21 % | 690 of 1,098 = 63 % |
 | compare the spot, refuse if it changed (after 2604.18860) | 59 % | 9 % | 49 of 277 = 18 % |
 | search within 40 px, refuse if it moved (after 2610.39282) | 80 % | 19 % | 107 of 441 = 24 % |
 | search one patch in the whole window (after EchoPath) | 72 % | 73 % | 159 of 671 = 24 % |
-| **OpenView** | **96 %** | **78 %** | **0 of 607 = 0 % (0-1)** |
+| **Spor** | **96 %** | **78 %** | **0 of 607 = 0 % (0-1)** |
 
 This was the fourth try. Versions 1, 2 and 3 failed the same marks on other sites (1.1 % wrong; 78.5 % of the unmoved clicked instead of
 85 %; 3.1 % wrong). Every set was used once and then counted as seen.
@@ -185,7 +188,7 @@ its use between the decision of a slow model and its click, with the delay read 
 
 ## A bug found on the way: Chrome lists buttons where they used to be
 
-A click by number was already checked: OpenView asks the browser again where the button is, right before it clicks. In Chrome
+A click by number was already checked: Spor asks the browser again where the button is, right before it clicks. In Chrome
 156 that answer can be old. If a script or a CSS animation moves a part of the page as a whole, Chrome goes on naming the
 places from before, and it does so after everything has come to rest (measured with `transform`, 230 px to the side):
 
@@ -202,14 +205,14 @@ More than ten ways of asking again (the parent, the attributes, the text, waitin
 the keyboard helps only where the page draws a focus ring, and after a real mouse click it draws none for buttons. A drop-down
 anywhere inside the moved part keeps the whole part right. Firefox names the right places all along.
 
-So OpenView does not take the browser's word for it any more. Right before a click by number two witnesses are heard:
+So Spor does not take the browser's word for it any more. Right before a click by number two witnesses are heard:
 
 1. **The browser, asked the other way round:** what is at this point? (`a11y.lands`) That is a real hit test, and it knows where
    things are. It has one blind spot: if another listed thing has moved to that very point, Chrome says that the old one is there.
 2. **The picture:** are the words of the button, and the words around it, drawn exactly in the boxes the list names for them?
    (`aim.belied`) That catches the blind spot.
 
-If one of them disagrees, the mouse stays where it is. OpenView presses the button through the browser instead (`do_action`).
+If one of them disagrees, the mouse stays where it is. Spor presses the button through the browser instead (`do_action`).
 Chrome carries that out as a complete click on that very element, wherever it is, in 0.5 to 2 ms. It cannot hit a neighbour.
 If something new came in front of the button since the model looked (a message, a cookie banner), it is not pressed: the model
 is told and looks again.
@@ -232,8 +235,7 @@ The two that went unnoticed: a link without any words in it or near it, and one 
 scroll bar. Pressing through the browser without need is no loss: it is the right button in any case. (A page that asks where
 exactly the mouse was would see a difference, a drawing for example. Those are not buttons.)
 
-The list the model reads (ELEMENTS) can still hold old places in Chrome. Only the click is put right. On Windows only the
-mouse is used so far: there is no second witness and no press through the browser yet.
+The list the model reads (ELEMENTS) can still hold old places in Chrome. Only the click is put right.
 
 ## Where the wrong clicks came from
 
@@ -254,20 +256,18 @@ was opened (below).
 
 ## Limits
 
-- The echo needs a button that changes its look under the pointer or when it is pressed. Without one, OpenView aims 100 ms
+- The echo needs a button that changes its look under the pointer or when it is pressed. Without one, Spor aims 100 ms
   ahead, and a fast target can be missed. A button that only answers when it is pressed makes the first aims after it 20 to 50 ms
   too long, until some clicks on moving things have put that right.
-- A turn that the film has not shown yet is missed, for example the first time a card meets a wall. OpenView goes straight on.
+- A turn that the film has not shown yet is missed, for example the first time a card meets a wall. Spor goes straight on.
 - On a very busy computer the click is given up ("it moves, and this computer was too slow") instead of being made late.
 - After a long thought the film is kept coarser (every second picture is dropped again and again), sooner on a 4K screen.
-- A page that was zoomed in or out meanwhile is not recognised (38 of 38 in the last test): OpenView does not click, and the model
+- A page that was zoomed in or out meanwhile is not recognised (38 of 38 in the last test): Spor does not click, and the model
   looks again.
-- OpenView follows the place the model named. If the model pointed beside the button, the click goes beside it, too.
+- Spor follows the place the model named. If the model pointed beside the button, the click goes beside it, too.
 - A focus ring that all but touches the letters is taken for more letters: refused, too.
-- Windows and X11 do not say when the screen changes, so OpenView has to ask again and again while the model thinks (at most
-  20 % of one processor core, at most 90 s). On Windows it ran only under Wine, not on a real Windows PC: 8 of 8 buttons that slid by at 120 pixels a
-  second were hit after a second of thinking (`tests/windows_desktop.py`). There the browser is not asked what is at the point, and
-  nothing is pressed through it. On X11 20 of 20 were hit, at 60 and 240 pixels a second, in Firefox and in Chrome.
+- X11 does not say when the screen changes, so Spor has to ask again and again while the model thinks (at most
+  20 % of one processor core, at most 90 s). 20 of 20 were hit, at 60 and 240 pixels a second, in Firefox and in Chrome.
 - Every number here comes from one computer (KDE Plasma 6.7 on Wayland, Firefox and Chrome 156), most of them from a private
   desktop of 1280 × 800.
 
@@ -280,7 +280,7 @@ digits are the SHA-256 fingerprints of the files at that moment.
 
 Frozen at 03:32 PKT:
 
-    947d1ae3ff03af919ced147834d4ec90579a96e5c2ffa0109f49494a292d5eb0  tandem/follow.py
+    947d1ae3ff03af919ced147834d4ec90579a96e5c2ffa0109f49494a292d5eb0  spor/follow.py
     622381e3ed91a256a32f310cb0d7a8c82ec9f6afe55996d29d9ca6f4b954015e  bench/follow_capture.py
     041bf5c33f810eb782189292adf448fcb21af838f4146093fa66ffbe736d1a0a  bench/follow_eval.py
     a6f8f7e899ea42368a842926f30dde8d86b7674e4480a97b1943268165e10931  bench/follow_pages/heldout/01_inbox.html
@@ -294,7 +294,7 @@ Frozen at 03:32 PKT:
 
 - Held-out set: 8 pages written by a separate agent that saw neither the method nor the tuning pages (4 seeds each), and
   10 real websites not used for tuning. Up to 60 targets a page. Captured once, evaluated once.
-- Compared on the same cases: no check, block-ssim, block-40px, one-patch, neighbours (tandem/follow.py, SURE = 0.60).
+- Compared on the same cases: no check, block-ssim, block-40px, one-patch, neighbours (spor/follow.py, SURE = 0.60).
 - Pass marks for neighbours:
   1. wrong clicks: at most 1 % of the clicks it makes
   2. targets that did not move: at least 85 % clicked
@@ -320,7 +320,7 @@ for this comparison after ideas in papers, not the authors' code. This set was r
 
 Frozen at 04:20 PKT:
 
-    0bb600a7544e46bc1a21f7c37aa6ad16f944cb08d5d06fdbd1507abc60a25b87  tandem/follow.py
+    0bb600a7544e46bc1a21f7c37aa6ad16f944cb08d5d06fdbd1507abc60a25b87  spor/follow.py
     49729961ab9eb72ff198193bf0ba80ed684be078c53e9a42b2aa9475e99bf7db  bench/follow_capture.py
     041bf5c33f810eb782189292adf448fcb21af838f4146093fa66ffbe736d1a0a  bench/follow_eval.py
 
@@ -351,7 +351,7 @@ afterwards and counts as seen.
 
 Frozen at 07:44 PKT:
 
-    8b5f7a9512f189f0e1ab408e2e1517a82beeff14162b55530b5f675b2d2e03d9  tandem/follow.py
+    8b5f7a9512f189f0e1ab408e2e1517a82beeff14162b55530b5f675b2d2e03d9  spor/follow.py
     ffccbc6f2e322b54b4f93a1f1440c79e92e72f1a2676026cb44e1331e30d0d1b  bench/follow_capture.py
     041bf5c33f810eb782189292adf448fcb21af838f4146093fa66ffbe736d1a0a  bench/follow_eval.py
 
@@ -359,7 +359,7 @@ Frozen at 07:44 PKT:
   used before. Captured once, evaluated once. A site that does not load or refuses the browser is left out and named.
 - Different from set 2: nothing in the way cases are made, except that a "relabel" case whose box changed by 20 levels or
   less is dropped (the one such case in set 2 was a wrong click on something nobody could have seen change).
-- What changed in tandem/follow.py after set 2 was read, and nothing else: a ring drawn around the target (it has the
+- What changed in spor/follow.py after set 2 was read, and nothing else: a ring drawn around the target (it has the
   focus now) no longer counts as more letters in its label, and a click needs at least 0.80 instead of 0.70.
 - The same four pass marks as before. Compared with the same four other methods.
 - This is the check from two pictures alone, as it is used on Windows and X11. On Wayland it is the second choice: there
@@ -369,12 +369,12 @@ Frozen at 07:44 PKT:
 
 Frozen at 07:44 PKT, together with the files above:
 
-    1420e0f4251ba3fd165e4a76399df0287c8b8e697f9579c6943e58551f470593  tandem/lead.py
-    58e865dc5063d2c195d40cb5c261e04af37fdf7909d0d9d5a4513bc03285f9a3  tandem/aim.py
-    acf604afcb75bbe88273b2c46830d6c808530784e0d9885d0ede212af4799529  tandem/agent.py
-    fb042c781cd0970464abbc27766a67eae086b9477132d6b45e149ba27a4f8697  tandem/a11y_linux.py
-    a0783dceb934c9436e3c08b056b892818d953f3e0aa0e002bbd6b84c097b52c0  tandem/backends/base.py
-    f7cb38509fb23b8cb1cb02d3c778352e6ba38f0fc287a5c7b8e0a60c6e0d7dc2  tandem/backends/wayland.py
+    1420e0f4251ba3fd165e4a76399df0287c8b8e697f9579c6943e58551f470593  spor/lead.py
+    58e865dc5063d2c195d40cb5c261e04af37fdf7909d0d9d5a4513bc03285f9a3  spor/aim.py
+    acf604afcb75bbe88273b2c46830d6c808530784e0d9885d0ede212af4799529  spor/agent.py
+    fb042c781cd0970464abbc27766a67eae086b9477132d6b45e149ba27a4f8697  spor/a11y_linux.py
+    a0783dceb934c9436e3c08b056b892818d953f3e0aa0e002bbd6b84c097b52c0  spor/backends/base.py
+    f7cb38509fb23b8cb1cb02d3c778352e6ba38f0fc287a5c7b8e0a60c6e0d7dc2  spor/backends/wayland.py
     5941135d8108af63f019ecb58f4647a81bdddf0adb82b071f27c78595195d7f8  bench/moving_targets.py
 
 Page: bench/moving_targets.py. Rows of cards with equal "Buy" buttons that slide by (moved by a script, or by a CSS
@@ -390,8 +390,8 @@ Ways to click:
 | after-0.2, after-0.3 | a model that sees live video, points perfectly and clicks where the button was 0.2 or 0.3 s ago |
 | after-1.0 | a model that thinks for 1 s and clicks where the button was |
 | update | thinks for 1 s, then the button is looked for in the newest picture and clicked there |
-| follow | OpenView's click by position: thinks for 1 s, then follow the film, stay on it, aim ahead |
-| listed | OpenView's click on the button by its number in the list that the browser gives, after 1 s |
+| follow | Spor's click by position: thinks for 1 s, then follow the film, stay on it, aim ahead |
+| listed | Spor's click on the button by its number in the list that the browser gives, after 1 s |
 
 0.2 and 0.3 s are the times per action that are reported for the fastest agents of today (vendor numbers and a table
 built from them). **None of those agents was run here.** The two rows say what such a time costs if nothing follows the
@@ -404,7 +404,7 @@ Runs, one after another, nothing else running beside them:
 3. seed 103, follow only, 3 s of thinking (the median of real sessions is 3.1 s), 60, 120 and 180 pixels a second: 45 trials a browser
 
 Every trial starts with an ordinary click on a button that stands still, as in any task there was a click before; from it
-OpenView learns how long a click takes to show. The buttons get darker when the mouse is on them, as most do.
+Spor learns how long a click takes to show. The buttons get darker when the mouse is on them, as most do.
 
 Pass marks, for "follow" in runs 1 and 2 together, for "follow" in run 3, and for "listed":
 
@@ -462,13 +462,13 @@ counts as seen.
 
 Frozen at 10:40 PKT:
 
-    9aedcb42fdafbd6fb7f05a539f064cf5f468aa1a7c54829d9e1a29b867fb213b  tandem/follow.py
-    bba6d664d65eda565ffb13ca8ae63bafca4cd2a3421f9340b2c3d6a39f74c2d1  tandem/lead.py
-    d5a0c531bbfa8b46e01255fb8d0728f276352198413a10681c60d543c4ff4f5b  tandem/aim.py
-    7fc313280017e34b17dcff1cc05b66c7126ca892ecdbb6b0edb6072f3f4e7632  tandem/agent.py
-    85cd838c5f2d74e7f37dd242fe29da300b15990b56b6036f7d8d66885ff4bdfb  tandem/a11y_linux.py
-    a0783dceb934c9436e3c08b056b892818d953f3e0aa0e002bbd6b84c097b52c0  tandem/backends/base.py
-    f7cb38509fb23b8cb1cb02d3c778352e6ba38f0fc287a5c7b8e0a60c6e0d7dc2  tandem/backends/wayland.py
+    9aedcb42fdafbd6fb7f05a539f064cf5f468aa1a7c54829d9e1a29b867fb213b  spor/follow.py
+    bba6d664d65eda565ffb13ca8ae63bafca4cd2a3421f9340b2c3d6a39f74c2d1  spor/lead.py
+    d5a0c531bbfa8b46e01255fb8d0728f276352198413a10681c60d543c4ff4f5b  spor/aim.py
+    7fc313280017e34b17dcff1cc05b66c7126ca892ecdbb6b0edb6072f3f4e7632  spor/agent.py
+    85cd838c5f2d74e7f37dd242fe29da300b15990b56b6036f7d8d66885ff4bdfb  spor/a11y_linux.py
+    a0783dceb934c9436e3c08b056b892818d953f3e0aa0e002bbd6b84c097b52c0  spor/backends/base.py
+    f7cb38509fb23b8cb1cb02d3c778352e6ba38f0fc287a5c7b8e0a60c6e0d7dc2  spor/backends/wayland.py
     67c6b5bcc4835d574812d2ff30836da908d9806802f06e44ac8de99856f8ae4b  bench/moving_targets.py
     4a0ef9aeb96fab767a5920a58ca1ca2c5fa5aff672d3f204eb46a6723a124388  bench/moving_score.py
 
@@ -498,9 +498,9 @@ This is the last round of this test. It is reported whatever comes out.
 
 Frozen at 10:43 PKT:
 
-    9aedcb42fdafbd6fb7f05a539f064cf5f468aa1a7c54829d9e1a29b867fb213b  tandem/follow.py
-    bba6d664d65eda565ffb13ca8ae63bafca4cd2a3421f9340b2c3d6a39f74c2d1  tandem/lead.py
-    d5a0c531bbfa8b46e01255fb8d0728f276352198413a10681c60d543c4ff4f5b  tandem/aim.py
+    9aedcb42fdafbd6fb7f05a539f064cf5f468aa1a7c54829d9e1a29b867fb213b  spor/follow.py
+    bba6d664d65eda565ffb13ca8ae63bafca4cd2a3421f9340b2c3d6a39f74c2d1  spor/lead.py
+    d5a0c531bbfa8b46e01255fb8d0728f276352198413a10681c60d543c4ff4f5b  spor/aim.py
     4681d4e6627ad5b70c259a65f65325242a0ef7da97fc6899f2d76cceafa6e061  bench/follow_capture.py
     d84c350a52de2c443fdb0daadc09165d42aaee29827ea38b2b202cbcba511bd5  bench/follow_eval.py
 
@@ -508,7 +508,7 @@ Frozen at 10:43 PKT:
   used before. Captured once, evaluated once. A site that does not load, refuses the browser ("access denied", "are you
   human") or shows nothing to click is left out and named. That is decided from the first picture of each page, before anything
   is evaluated.
-- **What is measured** is the whole way a click by position goes ("openview" in bench/follow_eval.py, `aim.check`): the
+- **What is measured** is the whole way a click by position goes ("spor" in bench/follow_eval.py, `aim.check`): the
   neighbours and the film together, on a screen that showed the first picture and then the second one. Versions 1 to 3 were
   the neighbours alone; they are reported again on the same cases, together with the four other methods.
 - **What changed in the method** after set 3 was read:
@@ -551,10 +551,10 @@ Run 1, both browsers (180 trials each, 1 s of thinking):
 
 - Not valid: 63 of 720 trials (53 times no button was far enough from the edges, 10 times Chrome did not list the button).
 - The one click by position that hit nothing: the bouncing card at 480 px/s, in Chrome.
-- The three clicks by number that were refused: a row of cards in Chrome at 120 and 180 px/s after 3 s. OpenView said "something
+- The three clicks by number that were refused: a row of cards in Chrome at 120 and 180 px/s after 3 s. Spor said "something
   came in front of it". On this page nothing ever does: the button had moved on. The model would have looked again.
 - Time from the decision to the click, median and slowest twentieth: by position 111 and 166 ms; by number 82 and 163 ms in
-  Chrome, 488 and 494 ms in Firefox. Firefox says that the button is still moving, and OpenView gives it half a second to come to
+  Chrome, 488 and 494 ms in Firefox. Firefox says that the button is still moving, and Spor gives it half a second to come to
   rest before it presses the button through the browser.
 - While runs 1 and 2 went on in Firefox, small text files were read and written on the same computer. Nothing was computed.
 
@@ -569,7 +569,7 @@ Run 1, both browsers (180 trials each, 1 s of thinking):
 | block-40px | 80.5 % (264 of 328) | 18.7 % (70 of 374) | 107 of 441 = 24.3 % | 6 ms |
 | one-patch | 72.3 % (237 of 328) | 73.3 % (274 of 374) | 159 of 671 = 23.7 % | 66 ms |
 | neighbours alone | 95.4 % (313 of 328) | 73.0 % (273 of 374) | 0 of 586 = 0 % | 78 ms |
-| **OpenView (neighbours and film)** | **96.0 % (315 of 328)** | **78.1 % (292 of 374)** | **0 of 607 = 0 % (0-1)** | 115 ms |
+| **Spor (neighbours and film)** | **96.0 % (315 of 328)** | **78.1 % (292 of 374)** | **0 of 607 = 0 % (0-1)** | 115 ms |
 
 | Mark | | |
 |---|---|---|
@@ -578,7 +578,7 @@ Run 1, both browsers (180 trials each, 1 s of thinking):
 | moved: at least 60 % clicked at the right new place | 78.1 % | PASS |
 | median time at most 300 ms, four at once | 115 ms (slowest twentieth 234 ms) | PASS |
 
-- What OpenView did not do: it refused 13 targets that had not moved (5 where a picture beside it changed, 5 on pages with a ticker,
+- What Spor did not do: it refused 13 targets that had not moved (5 where a picture beside it changed, 5 on pages with a ticker,
   3 with a frame around the target) and 82 that had moved and were still in the window: all 38 on pages that were zoomed, 23 of 116
   after a line was put in above, 7 of 124 after a scroll, 5 of 7 when the entries of a list had changed places, 9 others. After a
   refusal the model looks again.
@@ -596,19 +596,19 @@ Two faults were found while this text was compared with the code, five more when
 
 - The film went on after a task had ended (small gray copies of the screen, in memory only). Now it ends with the task, and after 90 s
   without a click.
-- A click on something moving that came more than a second too late still went out. Now a late click is never made: OpenView aims again.
+- A click on something moving that came more than a second too late still went out. Now a late click is never made: Spor aims again.
 - The words were read from one picture, and the click started from another one, taken a few tenths of a second later. Now it is the
   same one.
 - A thing that had turned at a wall before was aimed at as if it went straight on. Now it goes on as it did then.
 - A thing that was hidden for a moment could be taken for an equal one 46 pixels away. Now it cannot jump.
 - How far ahead to aim was learned from clicks on things at rest only. If the only such click was one on a button that answers when
   it is pressed and not before, all aims went 23 to 68 ms too far. Now a click on something moving tells it, too.
-- Between the aim and the click OpenView wrote a line into its log. On a slow disk that took 6 ms in the middle case and up to 90, and
+- Between the aim and the click Spor wrote a line into its log. On a slow disk that took 6 ms in the middle case and up to 90, and
   the click came that much too late. Now the place is worked out once more at the moment the mouse moves.
 
-When the third round for moving things was planned, the result on websites still belonged to the code as it was: since then `tandem/follow.py` and `tandem/aim.py` only hand on the way of a
+When the third round for moving things was planned, the result on websites still belonged to the code as it was: since then `spor/follow.py` and `spor/aim.py` only hand on the way of a
 moving thing, and what they decide is the same. That was true on 22 December. After that a further witness was added for
-lists, which reads the lines beside the thing (`tandem/lines.py`). So the same 33 websites were replayed on 23 December with the final
+lists, which reads the lines beside the thing (`spor/lines.py`). So the same 33 websites were replayed on 23 December with the final
 code. They had been seen by then, so this is a check that nothing broke and not a second result: 0 of 615 clicks wrong, 320 of the 328 that
 had stayed and 295 of the 374 that had moved were clicked at the right place. On the older set 3 it makes 13 wrong clicks of 306. 11 of
 them are on one page, espn.com, which had moved by itself between the two pictures, so that the test takes the old place for the right one.
@@ -618,14 +618,14 @@ The aiming at moving things has changed, so there is a third round for it.
 
 Frozen at 12:43 PKT:
 
-    85e7b569eae8e29928254c2d7633e4cdedbe3bde30032a6d51e2755d491aeac9  tandem/agent.py
-    41d78bbf266719e791b4e2ed5485cea09233715415e1c3338ab6eabe89397556  tandem/aim.py
-    d6ea9f3d05bd84ac9c9a3474b7e0bea2db4d329497c99fac317af1c54d80da4e  tandem/follow.py
-    ce3b86cd84ab0a12dbfce8cd8601688f3ca55e12746ca819106f83e5c7854ae7  tandem/lead.py
-    ce8fdb167c2757b564105f19a2302c5df6128b9091fa2a534a62cb91467d641d  tandem/lines.py
-    ca0a01135495f19381741cf79c4fe6ef307048e13ecd0b3ae665c15fd22e67cd  tandem/a11y_linux.py
-    fe0f5b50eb666f79fda2eb404d61720e204dddacdeb766aef09c6a93933772f8  tandem/backends/base.py
-    9a55ca99ac37444e5d4acbd9da500b23f5367696d797ff56e1171b9b7c3329b1  tandem/backends/wayland.py
+    85e7b569eae8e29928254c2d7633e4cdedbe3bde30032a6d51e2755d491aeac9  spor/agent.py
+    41d78bbf266719e791b4e2ed5485cea09233715415e1c3338ab6eabe89397556  spor/aim.py
+    d6ea9f3d05bd84ac9c9a3474b7e0bea2db4d329497c99fac317af1c54d80da4e  spor/follow.py
+    ce3b86cd84ab0a12dbfce8cd8601688f3ca55e12746ca819106f83e5c7854ae7  spor/lead.py
+    ce8fdb167c2757b564105f19a2302c5df6128b9091fa2a534a62cb91467d641d  spor/lines.py
+    ca0a01135495f19381741cf79c4fe6ef307048e13ecd0b3ae665c15fd22e67cd  spor/a11y_linux.py
+    fe0f5b50eb666f79fda2eb404d61720e204dddacdeb766aef09c6a93933772f8  spor/backends/base.py
+    9a55ca99ac37444e5d4acbd9da500b23f5367696d797ff56e1171b9b7c3329b1  spor/backends/wayland.py
     9dd0fb015b2abc87cccae19372cc5a6bbf07857360a4d5d5cf204cc525bfcf84  bench/moving_targets.py
     4a0ef9aeb96fab767a5920a58ca1ca2c5fa5aff672d3f204eb46a6723a124388  bench/moving_score.py
 
@@ -643,7 +643,7 @@ this round is about the code as it is now. What changed in between:
 - **Every click measures.** How far ahead to aim was learned from clicks on buttons at rest only. With the live video model the only
   such click was one on "Start", which has no look of its own under the pointer, so all aims went 23 to 68 ms too far. Now a click on
   something that moves tells it, too.
-- **Worked out again at the last moment.** Between the aim and the click OpenView wrote a line into its log. In the runs with the real
+- **Worked out again at the last moment.** Between the aim and the click Spor wrote a line into its log. In the runs with the real
   model the log was on a slow disk (6 ms a line in the middle case, up to 90), and clicks came that much too late. This bench keeps
   its log in memory and could not show it. Now the place is worked out once more when the mouse moves.
 - A click that comes more than 60 ms late is given up and aimed again, and the film ends with the task.
@@ -663,20 +663,20 @@ trials hit the right button, and at most 1 % of the clicks made hit another butt
 
 Frozen at 12:43 PKT:
 
-    85e7b569eae8e29928254c2d7633e4cdedbe3bde30032a6d51e2755d491aeac9  tandem/agent.py
-    41d78bbf266719e791b4e2ed5485cea09233715415e1c3338ab6eabe89397556  tandem/aim.py
-    d6ea9f3d05bd84ac9c9a3474b7e0bea2db4d329497c99fac317af1c54d80da4e  tandem/follow.py
-    ce3b86cd84ab0a12dbfce8cd8601688f3ca55e12746ca819106f83e5c7854ae7  tandem/lead.py
-    ce8fdb167c2757b564105f19a2302c5df6128b9091fa2a534a62cb91467d641d  tandem/lines.py
-    ca0a01135495f19381741cf79c4fe6ef307048e13ecd0b3ae665c15fd22e67cd  tandem/a11y_linux.py
-    fe0f5b50eb666f79fda2eb404d61720e204dddacdeb766aef09c6a93933772f8  tandem/backends/base.py
-    9a55ca99ac37444e5d4acbd9da500b23f5367696d797ff56e1171b9b7c3329b1  tandem/backends/wayland.py
+    85e7b569eae8e29928254c2d7633e4cdedbe3bde30032a6d51e2755d491aeac9  spor/agent.py
+    41d78bbf266719e791b4e2ed5485cea09233715415e1c3338ab6eabe89397556  spor/aim.py
+    d6ea9f3d05bd84ac9c9a3474b7e0bea2db4d329497c99fac317af1c54d80da4e  spor/follow.py
+    ce3b86cd84ab0a12dbfce8cd8601688f3ca55e12746ca819106f83e5c7854ae7  spor/lead.py
+    ce8fdb167c2757b564105f19a2302c5df6128b9091fa2a534a62cb91467d641d  spor/lines.py
+    ca0a01135495f19381741cf79c4fe6ef307048e13ecd0b3ae665c15fd22e67cd  spor/a11y_linux.py
+    fe0f5b50eb666f79fda2eb404d61720e204dddacdeb766aef09c6a93933772f8  spor/backends/base.py
+    9a55ca99ac37444e5d4acbd9da500b23f5367696d797ff56e1171b9b7c3329b1  spor/backends/wayland.py
     9dd0fb015b2abc87cccae19372cc5a6bbf07857360a4d5d5cf204cc525bfcf84  bench/moving_targets.py
     4a0ef9aeb96fab767a5920a58ca1ca2c5fa5aff672d3f204eb46a6723a124388  bench/moving_score.py
-    cf16fc00c8b86d75798f4be82e26c6daa2a36719a3f7ef091471874cf0b95c7f  tandem/brain.py
-    4229e6951ce3582e0bd10e142c32809353431f5c77f14089cb2654534204018e  tandem/cloud.py
-    03fe1671c22883fc8babf501fbb17274e2ab5c84031175b0486d962185684ffe  tandem/hands.py
-    bcc2216d2a74e3409f0dae73bcf48dec2502ac8123bb7be27071d0420802f91d  tandem/safety.py
+    cf16fc00c8b86d75798f4be82e26c6daa2a36719a3f7ef091471874cf0b95c7f  spor/brain.py
+    4229e6951ce3582e0bd10e142c32809353431f5c77f14089cb2654534204018e  spor/cloud.py
+    03fe1671c22883fc8babf501fbb17274e2ab5c84031175b0486d962185684ffe  spor/hands.py
+    bcc2216d2a74e3409f0dae73bcf48dec2502ac8123bb7be27071d0420802f91d  spor/safety.py
     8dfe1bef0220f2b9acd3e07978b7aed12a260a948c1917514b2d7eab6a4dd5f3  bench/moving_model.py
     e976f3ba786f536c1ff6b75fa758237c72111ffd8923c4a682c49a8f4b68e334  bench/moving_test.html
 
@@ -704,22 +704,22 @@ of the button or behind it (the page reports that, clicks after a turn left out)
 | Firefox, only 240 to 480, after "worked out again at the last moment", 12:21 | 11 of 12 | 0 | 1 | 1 ms ahead |
 | Chrome, the same, 12:23 | 12 of 12 | 0 | 0 | 8 ms ahead |
 
-The runs, one after another, nothing else running beside them: seeds 11 and 12, in Firefox and in Chrome, each once with OpenView as
-it is and once with `--old` (the click goes to the place the model named, as OpenView and most agents do it). 48 rounds each way.
+The runs, one after another, nothing else running beside them: seeds 11 and 12, in Firefox and in Chrome, each once with Spor as
+it is and once with `--old` (the click goes to the place the model named, as Spor and most agents do it). 48 rounds each way.
 The old way gets the same model, the same words read from the picture and the same exact places.
 
 Pass marks:
 
-1. OpenView hits in at least 85 % of the rounds (41 of 48).
+1. Spor hits in at least 85 % of the rounds (41 of 48).
 2. At most one of its clicks lands on another button.
 3. It hits in at least 40 percentage points more of the rounds than the old way.
 
 **Extra, without a pass mark: a model that watches live video.** The same page, seed 11, in Firefox and in Chrome, with Gemini Live
-(`gemini-live-1`, `openview start --model live`): once with OpenView's aiming and once with the click where the model pointed. This is
+(`gemini-live-1`, `spor start --model live`): once with Spor's aiming and once with the click where the model pointed. This is
 not Skydive. Skydive gets more than one picture a second and answers faster, but it cannot be run here. It is the only model with live
 video I can run, and shows whether seeing video is enough by itself.
 
-A round that is not played any more, because OpenView stops or the six minutes of a run are over, counts as not hit. A run that ends
+A round that is not played any more, because Spor stops or the six minutes of a run are over, counts as not hit. A run that ends
 because the service fails is run once more, and that is said. Everything else stands. It is reported whatever comes out.
 
 ### Result of the third round (23 December 2026, 12:43-13:00, file hashes unchanged)
@@ -751,26 +751,26 @@ because the service fails is run once more, and that is said. Everything else st
 | Firefox | 12 | where the model pointed | 1 of 12 | 0 | 11 | 0 | 3.6 |
 | Chrome | 11 | where the model pointed | 1 of 12 | 3 | 8 | 0 | 4 |
 | Chrome | 12 | where the model pointed | 1 of 12 | 0 | 11 | 0 | 3.8 |
-| Firefox | 11 | **OpenView** | 12 of 12 | 0 | 0 | 0 | 4.1 |
-| Firefox | 12 | **OpenView** | 12 of 12 | 0 | 0 | 0 | 4.1 |
-| Chrome | 11 | **OpenView** | 12 of 12 | 0 | 0 | 0 | 4.1 |
-| Chrome | 12 | **OpenView** | 12 of 12 | 0 | 0 | 0 | 4.4 |
+| Firefox | 11 | **Spor** | 12 of 12 | 0 | 0 | 0 | 4.1 |
+| Firefox | 12 | **Spor** | 12 of 12 | 0 | 0 | 0 | 4.1 |
+| Chrome | 11 | **Spor** | 12 of 12 | 0 | 0 | 0 | 4.1 |
+| Chrome | 12 | **Spor** | 12 of 12 | 0 | 0 | 0 | 4.4 |
 
 | Who clicks | 60 px/s | 120 px/s | 240 px/s | 480 px/s | all (95 % interval) | another button | nothing |
 |---|---|---|---|---|---|---|---|
 | where the model pointed | 0 of 12 | 0 of 12 | 2 of 12 | 2 of 12 | 4 of 48 = 8 % (3-20) | 4 | 40 |
-| **OpenView** | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | 48 of 48 = 100 % (93-100) | 0 | 0 |
+| **Spor** | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 | 48 of 48 = 100 % (93-100) | 0 | 0 |
 
 | Who clicks | row | bounce | circle |
 |---|---|---|---|
 | where the model pointed | 4 of 16 | 0 of 16 | 0 of 16 |
-| **OpenView** | 16 of 16 | 16 of 16 | 16 of 16 |
+| **Spor** | 16 of 16 | 16 of 16 | 16 of 16 |
 
 1. at least 85 % hit: 100.0 % -> PASS
 2. at most one on another button: 0 -> PASS
 3. at least 40 points more than the old way: 100.0 - 8.3 = 91.7 -> PASS
 
-No round of OpenView failed, so there is none to list. No run had to be repeated.
+No round of Spor failed, so there is none to list. No run had to be repeated.
 
 **Extra, without a pass mark: Gemini Live, a model that watches video** (`gemini-live-1`, seed 11):
 
@@ -778,23 +778,23 @@ No round of OpenView failed, so there is none to list. No run had to be repeated
 |---|---|---|---|---|---|---|---|
 | Firefox | 11 | where the model pointed | 0 of 12 | 1 | 11 | 0 | 3 |
 | Chrome | 11 | where the model pointed | 0 of 12 | 1 | 11 | 0 | 2.9 |
-| Firefox | 11 | **OpenView** | 12 of 12 | 0 | 0 | 0 | 3 |
-| Chrome | 11 | **OpenView** | 11 of 12 | 0 | 1 | 0 | 3.1 |
+| Firefox | 11 | **Spor** | 12 of 12 | 0 | 0 | 0 | 3 |
+| Chrome | 11 | **Spor** | 11 of 12 | 0 | 1 | 0 | 3.1 |
 
 | Who clicks | 60 px/s | 120 px/s | 240 px/s | 480 px/s | all (95 % interval) | another button | nothing |
 |---|---|---|---|---|---|---|---|
 | where the model pointed | 0 of 6 | 0 of 6 | 0 of 6 | 0 of 6 | 0 of 24 = 0 % (0-14) | 2 | 22 |
-| **OpenView** | 6 of 6 | 6 of 6 | 5 of 6 | 6 of 6 | 23 of 24 = 96 % (80-99) | 0 | 1 |
+| **Spor** | 6 of 6 | 6 of 6 | 5 of 6 | 6 of 6 | 23 of 24 = 96 % (80-99) | 0 | 1 |
 
 | Who clicks | row | bounce | circle |
 |---|---|---|---|
 | where the model pointed | 0 of 8 | 0 of 8 | 0 of 8 |
-| **OpenView** | 7 of 8 | 8 of 8 | 8 of 8 |
+| **Spor** | 7 of 8 | 8 of 8 | 8 of 8 |
 
 The one that hit nothing: a row of cards in Chrome at 240 px/s (round 8). The click came 59 pixels beside the middle of the button, a
 quarter of a second behind it. The log does not say why. Seeing video did not help the model by itself: where it
 pointed, the button had gone on in every round.
 
-What this does not show: how Skydive or any other product does on this page, or how OpenView does with things that move without any
+What this does not show: how Skydive or any other product does on this page, or how Spor does with things that move without any
 pattern. The page is made of three patterns, and all of them repeat. The model was the same, the rounds of seeds 11 and 12 were not seen
 before.

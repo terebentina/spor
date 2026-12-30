@@ -15,9 +15,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 SECONDS, SEED = float(sys.argv[1]) if len(sys.argv) > 1 else 20, int(sys.argv[2]) if len(sys.argv) > 2 else 0
-BASE = Path(tempfile.mkdtemp(prefix="openview-undo-", dir=sys.argv[3] if len(sys.argv) > 3 else None))
+BASE = Path(tempfile.mkdtemp(prefix="spor-undo-", dir=sys.argv[3] if len(sys.argv) > 3 else None))
 os.environ["XDG_DATA_HOME"] = str(BASE / "share")          # undo uses the trash: never the user's
-from tandem.rewind import Rewind  # noqa: E402
+import own_folders  # noqa: E402, F401
+from spor.rewind import Rewind  # noqa: E402
 
 NAMES = ["a.txt", "b.txt", "c", "d e.txt", "F", "g.md", "H", "i"]
 

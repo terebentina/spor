@@ -6,8 +6,8 @@ import unittest
 
 from tests.session_world import Brain, FakeOverlay, Options, Quiet, el
 
-from tandem.session import bare_no
-from tandem.voice import YES, halts, strip_wake
+from spor.session import bare_no
+from spor.voice import YES, halts, strip_wake
 
 
 def turning():
@@ -22,9 +22,10 @@ def turning():
 
 class WordsTest(unittest.TestCase):
     def test_a_yes_with_more_words(self):
-        for t in ("yes", "yes, send it", "yes, that's right", "of course", "yes I do", "okay, send it", "yes, go ahead and send it", "yes, please send it now", "you may", "yes, I'm sure", "yup"):
+        for t in ("yes", "yes, send it", "yes, that's right", "of course", "yes I do", "okay, send it", "yes, go ahead and send it", "yes, please send it now", "you may", "yes, I'm sure", "yup", "Okay.", "Yes, do it", "sure, go ahead!"):
             self.assertTrue(YES.match(t), t)
-        for t in ("yes, but not to Bob", "yes, only the first one", "yes, two of them", "yes, tomorrow", "yes, to Anna", "yesterday's version", "not yet", "yes, send the other one", "correct the title"):
+        for t in ("yes, but not to Bob", "yes, only the first one", "yes, two of them", "yes, tomorrow", "yes, to Anna", "yesterday's version", "not yet", "yes, send the other one", "correct the title",
+                  "Okay, don't.", "OK no.", "Okay, hold on a second.", "Sure, what does that mean?"):
             self.assertFalse(YES.match(t), t)
 
     def test_a_stop_with_a_reason(self):
@@ -42,39 +43,40 @@ class WordsTest(unittest.TestCase):
             self.assertFalse(bare_no(t), t)
 
     def test_a_sign_behind_the_name(self):
-        for t in ("OpenView?", "OpenView…", "OpenView -", "OpenView?!"):
+        for t in ("Hey Spor?", "Hey Spor…", "Spor -", "Spor?!"):
             self.assertEqual(strip_wake(t), (True, ""), t)
-        self.assertEqual(strip_wake("OpenView: open the calculator"), (True, "open the calculator"))
+        self.assertEqual(strip_wake("Spor: open the calculator"), (True, "open the calculator"))
+
+    def test_the_name_and_words_like_it(self):
+        for t in ("Hey Spor, stop it", "hey spore stop it", "Hey, Spore. Stop it", "Spor, stop it", "Okay Spor, stop it"):
+            self.assertEqual(strip_wake(t)[1].lower(), "stop it", t)
+        for t in ("Um, Hey Spor, open the mail", "So, Hey Spor, open the mail", "Okay, um, Hey Spor. open the mail", "hello Spor open the mail", "Hey Spor, Hey Spor, open the mail"):
+            self.assertEqual(strip_wake(t), (True, "open the mail"), t)
+        for t in ("Open it", "I told you about Spor, open the mail", "Spore prints are easy to make", "Sport is on", "Hey, sport, how was school?", "Hey, sports fans", "Hey, support called", "Hey, what is for dinner?"):
+            self.assertEqual(strip_wake(t), (False, t), t)
 
 
 class IdleTest(Quiet):
     def heard(self, words):
         w = self.world()
-        w.hear("OpenView, " + words)
+        w.hear("Hey Spor, " + words)
         return [g for _, g, _ in w.started]
 
-    def test_cancelling_something_never_does_the_opposite(self):
-        for t in ("cancel that order, please", "cancel order 4711 on Amazon", "stop that download please", "cancel this email to Anna", "cancel book order 12"):
+    def test_which_words_begin_a_task(self):
+        """Cancelling something must never do the opposite of it."""
+        for t in ("cancel that order, please", "cancel order 4711 on Amazon", "stop that download please", "cancel this email to Anna", "cancel book order 12", "cancel my subscription", "no, the other one",
+                  "stop the server", "don't use bold"):
             self.assertEqual(self.heard(t), [t])
-
-    def test_stop_and_then_something_else(self):
+        for t in ("no", "no thanks", "never mind", "wake up"):
+            self.assertEqual(self.heard(t), [], t)
         self.assertEqual(self.heard("stop that and open the mail for me"), ["open the mail for me"])
         self.assertEqual(self.heard("cancel that, order two pizzas"), ["order two pizzas"])
-
-    def test_short_wishes_that_begin_with_no(self):
-        for t in ("cancel my subscription", "no, the other one", "stop the server", "don't use bold"):
-            self.assertEqual(self.heard(t), [t])
-        for t in ("no", "no thanks", "never mind"):
-            self.assertEqual(self.heard(t), [])
-
-    def test_wake_up_is_no_task(self):
-        self.assertEqual(self.heard("wake up"), [])
 
 
 class RunningTest(Quiet):
     def running(self, **k):
         w = self.world(Brain(rest=turning(), addressed=k.pop("addressed", False), slow=k.pop("slow", 0)), loop=True, **k)
-        w.put("final", "OpenView, go through all the pages")
+        w.put("final", "Hey Spor, go through all the pages")
         w.working(2)
         return w
 
@@ -83,8 +85,8 @@ class RunningTest(Quiet):
             w = self.running()
             w.put("start")
             if early:
-                w.put("partial", "OpenView, stop")
-            w.put("final", "OpenView, stop, that's the wrong file")
+                w.put("partial", "Hey Spor, stop")
+            w.put("final", "Hey Spor, stop, that's the wrong file")
             self.assertTrue(w.ends(4))
             self.assertEqual((len(w.started), w.s.history[-1]["status"]), (1, "stopped"))
 
@@ -102,8 +104,8 @@ class RunningTest(Quiet):
         slow = w.screen.scroll
         w.screen.scroll = lambda *a, **k: (time.sleep(0.4), slow(*a, **k))[1]
         w.working(1)
-        w.put("final", "OpenView, stop that and open the mail program for me")
-        w.put("final", "OpenView, stop")
+        w.put("final", "Hey Spor, stop that and open the mail program for me")
+        w.put("final", "Hey Spor, stop")
         w.ends(4)
         time.sleep(0.2)
         self.assertEqual(len(w.started), 1)
@@ -121,10 +123,10 @@ class RunningTest(Quiet):
         w = self.world(options=Options(speed="fast", done_check=True), loop=True)
         begun = threading.Event()
         w.brain.plan_checks = lambda *a, **k: (begun.set(), time.sleep(0.7), ([], 0.0))[2]
-        w.put("final", "OpenView, rewrite the letter")
+        w.put("final", "Hey Spor, rewrite the letter")
         begun.wait(3)
-        w.put("final", "OpenView, stop")
-        w.put("final", "OpenView, count my files")
+        w.put("final", "Hey Spor, stop")
+        w.put("final", "Hey Spor, count my files")
         self.assertTrue(w.wait(lambda: len(w.started) > 1, 4))
         self.assertEqual(w.started[1][1], "count my files")
 
@@ -140,22 +142,22 @@ class RunningTest(Quiet):
 
     def test_a_locked_screen_keeps_what_waits(self):
         w = self.running()
-        w.put("final", "OpenView, open the mail and read the newest message")
+        w.put("final", "Hey Spor, open the mail and read the newest message")
         w.wait(lambda: w.s.queue, 2)
         w.screen.lock = True
         w.ends(5)
         self.assertEqual([h["status"] for h in w.s.history], ["screen-locked"])
         w.screen.lock = False
-        w.put("final", "OpenView, go on")
+        w.put("final", "Hey Spor, go on")
         self.assertTrue(w.wait(lambda: len(w.started) == 2 and w.s.queue == ["open the mail and read the newest message"], 3))
 
 
 class AsleepTest(Quiet):
     def test_typed_and_phone_words_are_done(self):
         w = self.world(loop=True)
-        w.put("final", "OpenView, go to sleep")
-        w.put("final", "OpenView, write a letter to Anna")
-        w.put("final", "OpenView, write a note to Bob", ours=True)
+        w.put("final", "Hey Spor, go to sleep")
+        w.put("final", "Hey Spor, write a letter to Anna")
+        w.put("final", "Hey Spor, write a note to Bob", ours=True)
         self.assertTrue(w.wait(lambda: w.started, 3))
         self.assertEqual([g for _, g, _ in w.started], ["write a note to Bob"])
 
@@ -174,12 +176,12 @@ class QuestionTest(Quiet):
     def asked(self, seconds=6):
         w = self.world(loop=True, els=[el(1, "button", "Send"), el(2, "button", "Next")], island=self.Island(), confirm_seconds=seconds)
         w.brain.steps, w.brain.rest = [{"action": "click", "id": 1}], {"action": "done", "summary": "Done"}
-        w.put("final", "OpenView, write the letter to Anna")
+        w.put("final", "Hey Spor, write the letter to Anna")
         self.assertTrue(w.wait(lambda: w.s._awaiting, 5))
         return w
 
     def test_what_stands_on_the_buttons_counts(self):
-        for words, sent in (("OpenView, yes, send it", 1), ("OpenView, send it", 1), ("OpenView, don't send", 0)):
+        for words, sent in (("Hey Spor, yes, send it", 1), ("Hey Spor, send it", 1), ("Hey Spor, don't send", 0)):
             w = self.asked()
             w.hear(words)
             w.ends()
@@ -187,24 +189,24 @@ class QuestionTest(Quiet):
 
     def test_asleep_a_yes_with_the_name_counts(self):
         w = self.asked()
-        w.put("final", "OpenView, go to sleep")
-        w.hear("OpenView, yes")
+        w.put("final", "Hey Spor, go to sleep")
+        w.hear("Hey Spor, yes")
         w.ends()
         self.assertEqual(sum(a[0] == "click" for _, a in w.screen.at), 1)
 
     def test_another_wish_waits_behind_the_question(self):
         w = self.asked()
-        w.put("final", "OpenView, open the mail and read the newest message")
+        w.put("final", "Hey Spor, open the mail and read the newest message")
         self.assertTrue(w.wait(lambda: w.s.queue, 2))
         self.assertTrue(w.s._awaiting)
-        w.hear("OpenView, yes")
+        w.hear("Hey Spor, yes")
         self.assertTrue(w.wait(lambda: len(w.started) == 2, 4))
 
     def test_the_step_that_got_no_answer_waits_past_the_next_task(self):
         w = self.asked(seconds=0.5)
-        w.put("final", "OpenView, open the mail and read the newest message")
+        w.put("final", "Hey Spor, open the mail and read the newest message")
         w.wait(lambda: len(w.s.history) == 2, 6)
-        w.put("final", "OpenView, yes")
+        w.put("final", "Hey Spor, yes")
         self.assertTrue(w.wait(lambda: len(w.started) == 3, 3))
         self.assertIn("write the letter to Anna. You asked", w.started[2][1])
 
@@ -216,21 +218,21 @@ class SecondLookTest(Quiet):
         self.addCleanup(look.set)
         w.brain.review = lambda *a, **k: (look.wait(6), ("the title is not bold", 0.0))[1]
         w.brain.steps = [{"action": "click", "id": 1}, {"action": "done", "summary": "The letter is written."}]
-        w.put("final", "OpenView, write the letter in bold")
+        w.put("final", "Hey Spor, write the letter in bold")
         self.assertTrue(w.wait(lambda: w.s._claimed, 4))
         w.s.queue += waiting
         return w
 
     def test_stop_ends_it_and_what_waits(self):
         w = self.claimed("open the mail and read the newest message")
-        w.put("final", "OpenView, stop")
+        w.put("final", "Hey Spor, stop")
         w.ends(2)
         self.assertEqual(len(w.started), 1)
 
     def test_the_next_wish_does_not_wait_for_the_look(self):
         w = self.claimed()
         t = time.time()
-        w.put("final", "OpenView, open the mail and read the newest message")
+        w.put("final", "Hey Spor, open the mail and read the newest message")
         self.assertTrue(w.wait(lambda: len(w.started) == 2, 3))
         self.assertLess(time.time() - t, 1.5)
         self.assertEqual(w.s.history[0]["status"], "done-claimed")
@@ -239,7 +241,7 @@ class SecondLookTest(Quiet):
         w = self.claimed()
         was = w.s.about_changes
         w.s.about_changes = lambda *a: (_ for _ in ()).throw(OSError(28, "No space left on device"))
-        w.put("final", "OpenView, open the mail and read the newest message")
+        w.put("final", "Hey Spor, open the mail and read the newest message")
         self.assertTrue(w.wait(lambda: any("went wrong" in t for _, t in w.said), 3))
         w.s.about_changes = was
         self.assertTrue(w.loop.is_alive())

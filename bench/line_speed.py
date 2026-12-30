@@ -1,9 +1,9 @@
 """How long is the way to your model service? One-word questions behind the real instructions, sent in three ways, in turn:
-  new     a new connection for every question, as OpenView did until December 2026
-  kept    a line that stays open (tandem/wire.py)
+  new     a new connection for every question, as Spor did until December 2026
+  kept    a line that stays open (spor/wire.py)
   ahead   the same, and the instructions are sent 0.4 s before the question, while the screen would still settle
 Run: .venv/bin/python bench/line_speed.py [SERVICE] [--rounds 5]
-SERVICE is one of `openview key --list`. The questions hold nothing of yours; a round is three of them, about 10,000 tokens each."""
+SERVICE is one of `spor key --list`. The questions hold nothing of yours; a round is three of them, about 10,000 tokens each."""
 import argparse
 import json
 import os
@@ -19,11 +19,11 @@ p.add_argument("service", nargs="?")
 p.add_argument("--rounds", type=int, default=5)
 o = p.parse_args()
 if o.service:
-    os.environ["TANDEM_SERVICE"] = o.service
-os.environ["TANDEM_ONLY_SERVICE"] = "1"
-from tandem.brain import schema_for, system_for  # noqa: E402
-from tandem.cloud import CloudError, DeepSeek  # noqa: E402
-from tandem.wire import Wire  # noqa: E402
+    os.environ["SPOR_SERVICE"] = o.service
+os.environ["SPOR_ONLY_SERVICE"] = "1"
+from spor.brain import schema_for, system_for  # noqa: E402
+from spor.cloud import CloudError, DeepSeek  # noqa: E402
+from spor.wire import Wire  # noqa: E402
 
 try:
     brain = DeepSeek("deepseek")

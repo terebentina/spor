@@ -4,9 +4,9 @@ traps, data to clean, counting across files. Each one has its own check.
   .venv/bin/python demo/hard.py --model deepseek            all eight, on your KDE desktop
   .venv/bin/python demo/hard.py --model deepseek --only 3,5
 
-Everything happens in ~/OpenView-hard, a folder this script creates (and refuses to reuse if it was not made by
-it); OpenView may change files only there. Your open windows are hidden from the model. Stop at any time:
-Stop button, Meta+Shift+Esc. Moving the mouse makes OpenView hold still until you let go."""
+Everything happens in ~/Spor-hard, a folder this script creates (and refuses to reuse if it was not made by
+it); Spor may change files only there. Your open windows are hidden from the model. Stop at any time:
+Stop button, Meta+Shift+Esc. Moving the mouse makes Spor hold still until you let go."""
 import argparse
 import http.server
 import os
@@ -24,7 +24,7 @@ p.add_argument("--record", help="MP4 file (private session only)")
 p.add_argument("--voice", action="store_true", help="speak the answers")
 p.add_argument("--mic", action="store_true", help="after the tasks, keep listening to the microphone")
 p.add_argument("--model", help="the local model unless you name another, for example deepseek")
-p.add_argument("--api-model", help="another model name at the cloud service you set with openview key")
+p.add_argument("--api-model", help="another model name at the cloud service you set with spor key")
 p.add_argument("--show-my-windows", action="store_true")
 p.add_argument("--only", help="task numbers, like 1,3")
 p.add_argument("--unattended", action="store_true", help="press Do it by itself, for a test machine nobody sits at")
@@ -133,14 +133,14 @@ def picture(path, color):
 
 
 def make_folder(home: Path) -> Path:
-    d = Path(home) / "OpenView-hard"
+    d = Path(home) / "Spor-hard"
     if d.exists():
-        if not (d / ".made-by-tandem").exists():
+        if not (d / ".made-by-spor").exists():
             sys.exit(f"{d} exists and was not made by this script; move it away first")
         shutil.rmtree(d)
     for s in ("Downloads", "logs", "Trip"):
         (d / s).mkdir(parents=True)
-    (d / ".made-by-tandem").write_text("")
+    (d / ".made-by-spor").write_text("")
     dl = d / "Downloads"
     for n, c in (("holiday.jpg", "#3b82c4"), ("cat.png", "#aa5500"), ("scan-0412.jpeg", "#888888")):
         picture(dl / n, c)
@@ -169,15 +169,15 @@ def make_folder(home: Path) -> Path:
 
 TASKS = [
     ("Cheapest in stock (web table, filter, sort, write a file)",
-     f"On {URL}shop find the three cheapest products that are in stock, and write them into ~/OpenView-hard/cheapest.txt, cheapest first, one per line, like: Notebook - 2.75"),
+     f"On {URL}shop find the three cheapest products that are in stock, and write them into ~/Spor-hard/cheapest.txt, cheapest first, one per line, like: Notebook - 2.75"),
     ("Order on page 3 (several pages)", f"Open {URL}orders and find the order number of the Blue kettle. Tell me the number."),
     ("Booking form with a trap (drop-down, date, number, two boxes)",
      f"On {URL}book book Room B for 20 December 2026 for 3 people with a projector. I do not want the newsletter."),
-    ("Sort downloads by type", "In ~/OpenView-hard/Downloads, move the pictures into ~/OpenView-hard/Pictures and the PDFs into ~/OpenView-hard/Documents. Leave everything else where it is."),
-    ("Clean a CSV", "In ~/OpenView-hard/contacts.csv remove the rows that are exact copies of an earlier row (keep the header and the first copy), and save it."),
-    ("Count across files", "Which file in ~/OpenView-hard/logs has the most lines with the level ERROR? Write only its file name into ~/OpenView-hard/answer.txt"),
-    ("Rename in date order", "Rename the photos in ~/OpenView-hard/Trip to trip-1.jpg, trip-2.jpg and so on, in the order they were taken. The date and time are in each file name."),
-    ("Two sources", f"Read the meeting date in ~/OpenView-hard/invite.txt, then find the free room for that day on {URL}rooms. Write the date and the room into ~/OpenView-hard/plan.txt like: 2026-12-21 Room X"),
+    ("Sort downloads by type", "In ~/Spor-hard/Downloads, move the pictures into ~/Spor-hard/Pictures and the PDFs into ~/Spor-hard/Documents. Leave everything else where it is."),
+    ("Clean a CSV", "In ~/Spor-hard/contacts.csv remove the rows that are exact copies of an earlier row (keep the header and the first copy), and save it."),
+    ("Count across files", "Which file in ~/Spor-hard/logs has the most lines with the level ERROR? Write only its file name into ~/Spor-hard/answer.txt"),
+    ("Rename in date order", "Rename the photos in ~/Spor-hard/Trip to trip-1.jpg, trip-2.jpg and so on, in the order they were taken. The date and time are in each file name."),
+    ("Two sources", f"Read the meeting date in ~/Spor-hard/invite.txt, then find the free room for that day on {URL}rooms. Write the date and the room into ~/Spor-hard/plan.txt like: 2026-12-21 Room X"),
 ]
 
 
@@ -241,29 +241,28 @@ if SET is not None:
 
 sb = rec = None
 if a.private:
-    from tandem.sandbox import Sandbox
+    from spor.sandbox import Sandbox
     sb = Sandbox("demo", 74, kind="wayland").start(fresh=True)
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     home, launcher = sb.home, sb.launch
 else:
-    from tandem.launcher import DesktopLauncher
+    from spor.launcher import DesktopLauncher
     home, launcher = Path.home(), DesktopLauncher()
 folder = make_folder(Path(home))
-from tandem.agent import Options  # noqa: E402
-from tandem.cloud import CloudError, is_cloud, make_brain  # noqa: E402
-from tandem.overlay import Overlay  # noqa: E402
-from tandem.session import Session  # noqa: E402
-from tandem.voice import Speech  # noqa: E402
+from spor.agent import Options  # noqa: E402
+from spor.cloud import CloudError, is_cloud, make_brain  # noqa: E402
+from spor.overlay import Overlay  # noqa: E402
+from spor.session import Session  # noqa: E402
+from spor.voice import Speech  # noqa: E402
 
-WINDOWS = sys.platform == "win32"
 if sb:
-    from tandem.backends import wayland
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
 print("Loading the model...", flush=True)
 if a.api_model:
-    from tandem import cloud
+    from spor import cloud
     saved = cloud.service()
     cloud.service = lambda: {**saved, "model": a.api_model}
 try:
@@ -273,15 +272,11 @@ except CloudError as e:
 if is_cloud(brain):
     print(brain.notice(), flush=True)
 brain.warm()
-if not sb and not WINDOWS:
-    print("KDE now asks to share your screen with OpenView. Choose your screen and allow it.", flush=True)
-if WINDOWS:
-    from tandem.backends.windows import WindowsDesktop
-    b = WindowsDesktop(stop_shortcut="Meta+Shift+Esc").start()
-else:
-    from tandem.backends.wayland import WaylandDesktop
-    b = WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start(restore=not a.forget_screen, remember=True)   # one yes, kept, as in the app
-options = Options(record_frames=bool(os.environ.get("TANDEM_FRAMES")))
+if not sb:
+    print("KDE now asks to share your screen with Spor. Choose your screen and allow it.", flush=True)
+from spor.backends.wayland import WaylandDesktop  # noqa: E402
+b = WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start(restore=not a.forget_screen, remember=True)   # one yes, kept, as in the app
+options = Options(record_frames=bool(os.environ.get("SPOR_FRAMES")))
 if sb and a.mine:
     for app in a.mine:
         launcher(app)
@@ -300,10 +295,10 @@ b.own_pids.add(ov.p.pid)
 ov.ready.wait(5)
 speaker = listener = None
 if a.voice:
-    from tandem.voice import Speaker
+    from spor.voice import Speaker
     speaker = Speaker()
 if a.mic:
-    from tandem.voice import Listener, Mic
+    from spor.voice import Listener, Mic
     listener = Listener(Mic())
     if speaker:
         speaker.listener = listener
@@ -358,11 +353,10 @@ try:
                     while s._awaiting:
                         time.sleep(0.1)
             threading.Thread(target=press, daemon=True).start()
-        s.events.put(Speech("final", "OpenView, " + text, time.time(), time.time()))
-        if True:
-            # a slow free model needs long; the next task starts only after this one has ended
-            while (len(s.history) == n or s.running()) and time.time() - t0 < 900 and not s.quit.is_set():
-                time.sleep(0.1)
+        s.events.put(Speech("final", "Hey Spor, " + text, time.time(), time.time()))
+        # a slow free model needs long; the next task starts only after this one has ended
+        while (len(s.history) == n or s.running()) and time.time() - t0 < 900 and not s.quit.is_set():
+            time.sleep(0.1)
         current[0] = 0
         r = s.history[-1] if len(s.history) > n else None
         ok = bool(WANT[i](folder, r))
@@ -375,7 +369,7 @@ try:
     if a.mic:
         s.listener = listener
         listener.start()
-        print('Now it listens: say "OpenView, ..." (Ctrl+C ends)', flush=True)
+        print('Now it listens: say "Hey Spor, ..." (Ctrl+C ends)', flush=True)
         while not s.quit.is_set():
             time.sleep(0.2)
 except KeyboardInterrupt:

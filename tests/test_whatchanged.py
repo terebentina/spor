@@ -1,4 +1,4 @@
-"""What a task changed, told and shown (tandem/whatchanged.py), and one change put back alone."""
+"""What a task changed, told and shown (spor/whatchanged.py), and one change put back alone."""
 import csv
 import json
 import os
@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 import tests.fakes as fakes  # noqa: F401  trash and data in a folder of their own
-from tandem import whatchanged as W
-from tandem.rewind import Rewind
+from spor import whatchanged as W
+from spor.rewind import Rewind
 
 
 @pytest.fixture

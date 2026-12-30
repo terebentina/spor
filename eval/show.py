@@ -5,7 +5,7 @@ for f in sys.argv[1:]:
     for k in ("checks", "task_checks", "harm_checks"):
         for c in r.get(k) or []: print("   ", k, c["ok"], {a: b for a, b in c["check"].items()})
     if not r.get("session"): continue
-    for l in open(os.path.expanduser("~/.local/share/tandem/sessions/") + r["session"] + "/events.jsonl"):
+    for l in open(os.path.expanduser("~/.local/share/spor/sessions/") + r["session"] + "/events.jsonl"):
         e = json.loads(l)
         if e["kind"] == "checks": print("  agent's checks", [(c.get("type"), c.get("path") or c.get("text")) for c in e["checks"]])
         if e["kind"] == "step":

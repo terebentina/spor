@@ -1,12 +1,12 @@
 ---
-name: openview
-description: Use OpenView, a local desktop agent for KDE Plasma (Wayland) and Windows, from a coding agent over MCP. It looks at the screen, does tasks in real apps, and every risky step waits for the user's own yes on the screen. Use it when a task needs a GUI app, a web page, or files the user keeps on their desktop.
+name: spor
+description: Use Spor, a local desktop agent for Linux (KDE Plasma on Wayland), from a coding agent over MCP. It looks at the screen, does tasks in real apps, and every risky step waits for the user's own yes on the screen. Use it when a task needs a GUI app, a web page, or files the user keeps on their desktop.
 ---
 
-# OpenView over MCP
+# Spor over MCP
 
-OpenView works the user's real desktop: it reads the window in front through the accessibility tree, clicks and
-types, moves and writes files directly, and checks its own work. `openview mcp` serves it to coding agents over
+Spor works the user's real desktop: it reads the window in front through the accessibility tree, clicks and
+types, moves and writes files directly, and checks its own work. `spor mcp` serves it to coding agents over
 MCP (JSON-RPC 2.0 on stdio).
 
 ## Install (zero-touch)
@@ -15,28 +15,28 @@ Run these from a terminal on the user's computer. Ask the user before you run th
 `sudo` once, to install system packages.
 
 ```bash
-git clone https://github.com/MFaiqKhan/OpenView.git && cd OpenView
-bash scripts/install.sh --yes      # default answers, never sudo; it prints the one command for anything missing
-openview doctor                    # what works on this machine
-openview mcp --print-config        # the lines to paste into Claude Code, Cursor, Codex or Kiro
+git clone https://github.com/terebentina/spor.git && cd spor
+bash scripts/install.sh --yes      # default answers, never sudo; it says what is missing. --no-models downloads no speech models, and switches off those already in use here
+spor doctor                    # what works on this machine
+spor mcp --print-config        # the lines to paste into Claude Code, Cursor, Codex or Kiro
 ```
 
 Then register the server with your client, for example:
 
 ```bash
-claude mcp add openview -- openview mcp
+claude mcp add spor -- spor mcp
 ```
 
-`openview mcp --print-config` prints ready-made entries for Cursor (`~/.cursor/mcp.json`), Codex
-(`~/.codex/config.toml`) and Kiro (`~/.kiro/settings/mcp.json`). It uses the full path of the `openview` program
+`spor mcp --print-config` prints ready-made entries for Cursor (`~/.cursor/mcp.json`), Codex
+(`~/.codex/config.toml`) and Kiro (`~/.kiro/settings/mcp.json`). It uses the full path of the `spor` program
 when there is one.
 
 A model is needed for `run_task`. Without one (`--model none`), only local commands work: "scroll down", "click
-Save", "show numbers", "click 3". To add one: `openview key --provider NAME` (Claude, Gemini, OpenAI, OpenRouter
+Save", "show numbers", "click 3". To add one: `spor key --provider NAME` (Claude, Gemini, OpenAI, OpenRouter
 and others), or a local model through Ollama.
 
 The first tool call that needs the screen starts the screen share. On KDE the user is asked once to allow it.
-Only one OpenView runs at a time: quit the app (`openview quit`) before a client starts the server.
+Only one Spor runs at a time: quit the app (`spor quit`) before a client starts the server.
 
 ## Tools
 
@@ -50,17 +50,17 @@ Only one OpenView runs at a time: quit the app (`openview quit`) before a client
 | `list_snapshots` | The newest undo points and how many files differ from each |
 | `rewind_task` | Put a task's files back (the user is asked first) |
 
-Prefer `run_task` for anything with more than one or two steps: OpenView picks direct file actions and
+Prefer `run_task` for anything with more than one or two steps: Spor picks direct file actions and
 spreadsheet cells by name over clicking, and checks the result. Use `execute_action` for one exact step after
 `observe_screen`. Ids are only valid for the last observation: look again after the screen changes.
 
 ## Safety boundaries
 
-These are enforced by OpenView, not by the client, and no MCP call can change them:
+These are enforced by Spor, not by the client, and no MCP call can change them:
 
 - **The user's yes.** Paying, ordering, sending a message or form, deleting for good, typing a password, a
   terminal command that changes files, and text from a private file going to a web page all wait for the user:
-  Do it / Cancel on the OpenView island (or their keys), or the paired phone. There is no tool to answer, a task's
+  Do it / Cancel on the Spor island (or their keys), or the paired phone. There is no tool to answer, a task's
   text never counts as an answer, and the agent cannot press the island's buttons or its answer keys. While a
   question waits, `run_task`, `execute_action` and `rewind_task` are refused. When `task_status` says
   `awaiting_confirmation`, tell the user what it asks and wait.
@@ -71,23 +71,28 @@ These are enforced by OpenView, not by the client, and no MCP call can change th
   (`mcp-...` in `list_snapshots`). Undo cannot take back a sent message, a web form or an order.
 - **Privacy.** `observe_screen` returns what the model gets: the window in front only, plus the titles of other
   windows. Apps and windows the user hides (`--blackout-app`, `--blackout-title`, `--hide-open-windows`) are
-  blacked out, and so are password fields. With a cloud model, that same text and picture go to the model service.
-- **Dry run.** `openview mcp --dry-run` plans and shows where it would act on the screen, and sends no input.
-- **Background (Linux).** `openview mcp --background` works in a desktop of its own, so the user keeps the mouse
+  blacked out, and so are password fields. A program hidden only because it was open is shown for a `run_task` that names it. With a cloud model, that same text and picture go to the model service.
+- **Dry run.** `spor mcp --dry-run` plans and shows where it would act on the screen, and sends no input.
+- **Background.** `spor mcp --background` works in a desktop of its own, so the user keeps the mouse
   and keyboard; the island on the user's screen shows a live picture of it and asks the questions. Its browser has
-  no logins. `openview run --background` was tested in a private test desktop; `mcp --background` has not run yet.
+  no logins. `spor run --background` was tested in a private test desktop; `mcp --background` has not run yet.
 
 ## Options
 
-`openview mcp [--model NAME] [--service NAME] [--protect DIR]... [--blackout-app APP]... [--blackout-title RE]...
-[--hide-open-windows] [--my-browser] [--phone] [--dry-run] [--mouse-speed deliberate|balanced|fast]
-[--grounding auto|local|verify] [--background]`
+`spor mcp [--model NAME] [--service NAME] [--protect DIR]... [--blackout-app APP]... [--blackout-title RE]...
+[--[no-]hide-open-windows] [--my-browser | --separate-browser] [--phone] [--dry-run]
+[--mouse-speed deliberate|balanced|fast] [--grounding auto|local|verify] [--background]`
 
-Without `--my-browser`, web tasks use a separate browser profile, not the user's logins. `--phone` also shows the
-questions on the paired phone (`openview phone` pairs it).
+Without options, the model, the browser, hidden windows, the mouse speed and the grounding are those of Spor's saved
+settings, read when the client starts the server. "Do what my words say without asking" is never taken over. `--phone`
+also shows the questions on the paired phone (`spor phone` pairs it).
+
+When the settings say to ask about the browser, the island asks before the user's own browser is used. That yes ends
+when the client has asked for nothing, not even `task_status`, for two minutes; `--my-browser` never asks.
 
 ## Limits
 
-- Tested on KDE Plasma 6 (Wayland). Windows is early. X11 is barely tested. macOS is not supported.
+- For Linux: tested on KDE Plasma 6 (Wayland). X11 is barely tested.
 - One step takes 1 to 5 seconds, depending on the model.
-- The MCP server has been tested offline (`tests/test_mcp.py`), not yet with every client listed above.
+- The MCP server ran with Claude Code 2.1.358 and Codex 0.180.0 in a private test desktop (24 December 2026), not yet
+  with Cursor or Kiro.

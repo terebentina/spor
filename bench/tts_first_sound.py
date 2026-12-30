@@ -1,7 +1,7 @@
 import sys, time, json, wave
 sys.path.insert(0, ".")
 from unittest import mock
-from tandem import voice
+from spor import voice
 class Fake:   # plays nothing: waits as long as the sound lasts
     def __init__(s, cmd, **k):
         with wave.open(cmd[-1]) as w: s.d = w.getnframes() / w.getframerate()
@@ -12,7 +12,6 @@ texts = ["Your room is booked for Thursday at three. The newsletter box is untic
          "Done. I checked the result. Two files changed."]
 sp = voice.Speaker()
 while not sp.ready: time.sleep(0.1)
-sp._say("Warm up.") if False else None
 with mock.patch.object(voice.subprocess, "Popen", Fake):
     sp._say("Warm up.")
     res = []

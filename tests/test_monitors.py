@@ -14,8 +14,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.fakes import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (first: sets the test folders)
-from tandem import vision  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
+from spor import vision  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
 
 LEFT, RIGHT = (0, 0, 1280, 800), (1280, 0, 1920, 1080)
 
@@ -108,7 +108,7 @@ class WaylandTest(unittest.TestCase):
 
     def desk(self, screens, size, at=(0, 0)):
         try:
-            from tandem.backends.wayland import WaylandDesktop
+            from spor.backends.wayland import WaylandDesktop
         except (ImportError, ValueError) as e:
             self.skipTest(str(e))
         b = WaylandDesktop.__new__(WaylandDesktop)
@@ -158,11 +158,10 @@ class PartTest(unittest.TestCase):
         self.assertIs(vision.part(f, (9000, 0, 10, 10), (0.5, 0.5)), f)
 
 
-@unittest.skipIf(sys.platform == "win32", "a Wayland desktop")
 class ShareRefusedTest(unittest.TestCase):
-    def test_nothing_of_openview_stays_in_kwin(self):
+    def test_nothing_of_spor_stays_in_kwin(self):
         """The person presses Cancel in KDE's window, or nobody answers: the script and the keys were taken before that window came."""
-        from tandem.backends import wayland
+        from spor.backends import wayland
         for error in (wayland.PortalError("refused"), KeyboardInterrupt()):
             log = []
 
@@ -175,7 +174,7 @@ class ShareRefusedTest(unittest.TestCase):
                 def _register_app(self): return True
 
                 def _start_kwin(self):
-                    self._kwin_name = "tandem-desk-1"
+                    self._kwin_name = "spor-desk-1"
                     log.append("loaded")
 
                 def _open_share(self, restore):
@@ -186,7 +185,7 @@ class ShareRefusedTest(unittest.TestCase):
 
             with mock.patch.object(wayland, "STATE_DIR", Path(TMP)), mock.patch.object(wayland.Gio, "bus_unown_name") as name, self.assertRaises(type(error)):
                 Desktop().start()
-            self.assertEqual(log, ["loaded", "unloaded tandem-desk-1"])
+            self.assertEqual(log, ["loaded", "unloaded spor-desk-1"])
             name.assert_called_once()
 
 

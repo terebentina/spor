@@ -1,4 +1,4 @@
-"""Phase 2: talking over OpenView (echo cancellation, early stop), the change gate, the direct-way router,
+"""Phase 2: talking over Spor (echo cancellation, early stop), the change gate, the direct-way router,
 local pointing, and the background desktop's own parts. No desktop and no model needed."""
 import sys
 import tempfile
@@ -14,11 +14,11 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fakes import TMP, FakeBackend, FakeBrain, FakeOverlay, NoCalls, el, home_with_docs  # noqa: E402
 
-from tandem import background, echo, router, voice  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
-from tandem.session import Session  # noqa: E402
-from tandem.speech import Heard, Word  # noqa: E402
-from tandem.voice import CHUNK, Listener, Mic, Speech  # noqa: E402
+from spor import background, echo, router, voice  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
+from spor.session import Session  # noqa: E402
+from spor.speech import Heard, Word  # noqa: E402
+from spor.voice import CHUNK, Listener, Mic, Speech  # noqa: E402
 
 
 # ---------- echo cancellation and the listener ----------
@@ -35,19 +35,19 @@ class EchoTest(unittest.TestCase):
         self.assertIsNone(echo.find(echo.nodes(DUMP[:1])))
 
     def test_modes(self):
-        with mock.patch.object(echo, "find", lambda props=None: {"source": "s", "sink": "k"}), mock.patch.object(sys, "platform", "linux"):
+        with mock.patch.object(echo, "find", lambda props=None: {"source": "s", "sink": "k"}):
             self.assertEqual(echo.Setup("auto").resolve(), {"source": "s", "sink": "k"})
             self.assertIsNone(echo.Setup("off").resolve())
             self.assertIsNone(echo.Setup("auto", mic="other-mic").resolve())     # that pair listens to the default microphone
         loaded = []
         with mock.patch.object(echo, "find", lambda props=None: {"source": echo.SOURCE, "sink": echo.SINK} if loaded else None), \
                 mock.patch.object(echo, "load", lambda mic=None: loaded.append(mic) or 42), \
-                mock.patch.object(echo, "unload", lambda i: loaded.append(("unloaded", i))), mock.patch.object(sys, "platform", "linux"):
+                mock.patch.object(echo, "unload", lambda i: loaded.append(("unloaded", i))):
             s = echo.Setup("load", mic="usb")
             self.assertEqual(s.resolve(), {"source": echo.SOURCE, "sink": echo.SINK})
             s.close()
             self.assertEqual(loaded, ["usb", ("unloaded", 42)])        # loaded for the session, and gone again
-        with mock.patch.object(echo, "find", lambda props=None: None), mock.patch.object(sys, "platform", "linux"), \
+        with mock.patch.object(echo, "find", lambda props=None: None), \
                 mock.patch.object(echo, "load", lambda mic=None: self.fail("auto loaded a module")):
             self.assertIsNone(echo.Setup("auto").resolve())             # auto never loads anything
 
@@ -68,7 +68,7 @@ class FakeVAD:
 class FakeSTT:
     def __init__(self, text): self.text = text
 
-    def hear(self, audio, name=True):
+    def hear(self, audio, name=True, noisy=False):
         return Heard(self.text, words=[Word(w, 0.9, 0.0) for w in self.text.split()])
 
 
@@ -88,7 +88,7 @@ def heard(text, *, barge_in, talking=True, loud=10, saying="I found three flight
         li = Listener(ListMic([quiet_c] * 5 + [loud_c] * loud + [quiet_c] * 40), stt=FakeSTT(text), barge_in=barge_in)
     li.saying = saying
     if talking:
-        li.mute(60)                                   # OpenView is speaking all the while
+        li.mute(60)                                   # Spor is speaking all the while
         li.talk_started -= talked                     # for this long already, and what the canceller left was this loud
         li.echo_level = echo
     li.run()
@@ -99,11 +99,11 @@ def heard(text, *, barge_in, talking=True, loud=10, saying="I found three flight
 
 
 class ListenerTest(unittest.TestCase):
-    def test_without_echo_cancellation_the_microphone_is_deaf_while_openview_speaks(self):
+    def test_without_echo_cancellation_the_microphone_is_deaf_while_spor_speaks(self):
         self.assertEqual(heard("stop", barge_in=False), [])
         self.assertEqual([e.kind for e in heard("stop", barge_in=False, talking=False)], ["start", "final"])
 
-    def test_with_it_stop_is_heard_over_openviews_voice(self):
+    def test_with_it_stop_is_heard_over_spors_voice(self):
         ev = heard("stop", barge_in=True)
         self.assertEqual([(e.kind, e.over) for e in ev], [("start", True), ("final", True)])
         self.assertEqual(ev[-1].text, "stop")
@@ -115,7 +115,7 @@ class ListenerTest(unittest.TestCase):
 
     def test_its_own_words_are_taken_out_of_what_the_person_said(self):
         """21 December 2026, bench/fast_paths.py: at -20 dB of echo the microphone heard both voices at once, the
-        whole sentence was dropped as an echo, and "stop" waited about 2 s for OpenView's voice to end."""
+        whole sentence was dropped as an echo, and "stop" waited about 2 s for Spor's voice to end."""
         ev = heard("I found three flights to Lisbon. Stop.", barge_in=True)
         self.assertEqual([e.text for e in ev if e.kind in ("partial", "final")][-1], "Stop.")
         self.assertTrue(all(e.text == "Stop." for e in ev if e.kind == "partial"))
@@ -135,7 +135,7 @@ class ListenerTest(unittest.TestCase):
         self.assertEqual(s("Wait, what?", ""), "Wait, what?")
 
     def test_what_the_canceller_leaves_of_its_voice_is_no_speech(self):
-        """21 December 2026, bench/fast_paths.py: at -30 dB that rest cut OpenView off by itself in 3 of 3 tries."""
+        """21 December 2026, bench/fast_paths.py: at -30 dB that rest cut Spor off by itself in 3 of 3 tries."""
         self.assertEqual(heard("three flights to", barge_in=True, level=0.2, echo=0.1, loud=40), [])    # under 2.5 times its rest
         ev = heard("stop", barge_in=True, level=0.3, echo=0.1)                                        # a person, louder
         self.assertEqual([e.kind for e in ev], ["start", "final"])
@@ -159,7 +159,7 @@ class EarlyStopTest(unittest.TestCase):
 
     def test_stop_acts_on_the_first_words(self):
         s, ov = self.session([lambda: time.sleep(0.2) or {"action": "click", "id": 1}] * 30, [el(1, "button", "Next")])
-        s.handle(Speech("final", "OpenView, go through the pages", time.time(), time.time()))
+        s.handle(Speech("final", "Hey Spor, go through the pages", time.time(), time.time()))
         time.sleep(0.2)
         s.handle(Speech("start", t=time.time()))
         s.handle(Speech("partial", "stop", time.time()))               # before the sentence is over
@@ -170,7 +170,7 @@ class EarlyStopTest(unittest.TestCase):
         s.handle(Speech("partial", "stop the music", time.time()))     # not only stop words: no early stop
         self.assertEqual(sum(1 for m in ov.sent if m.get("text") == "Stopping"), 1)
 
-    def test_words_over_openviews_voice_make_it_quiet(self):
+    def test_words_over_spors_voice_make_it_quiet(self):
         s, ov = self.session([])
         s.speaker = FakeSpeaker()
         s.handle(Speech("partial", "no, the other one", time.time(), over=True))
@@ -210,7 +210,7 @@ class RouterTest(unittest.TestCase):
         for d in ("Documents", "Downloads", "Pictures"):
             Path(home, d).mkdir()
         roots = [str(Path(home, d)) for d in ("Documents", "Downloads", "Pictures")]
-        from tandem.rewind import Rewind
+        from spor.rewind import Rewind
         rw = Rewind("route-" + Path(home).name, roots)
         return Agent(FakeBackend(els), brain or NoCalls(), home=home, options=Options(speed="fast"), rewind=rw, allowed_roots=roots), home, rw
 
@@ -237,8 +237,8 @@ class RouterTest(unittest.TestCase):
         Path(home, "Pictures/trip").mkdir()
         self.assertEqual(a.run("list the files in Pictures")["summary"], "~/Pictures: a.jpg, b.jpg, trip/.")
         self.assertEqual(a.run("how many files are in Pictures")["summary"], "~/Pictures holds 2 files and 1 folder.")
-        self.assertIn("only look inside your home folder", router.inspect({"what": "list", "path": "/etc"}, home, __import__("tandem.osp", fromlist=["x"]).expand,
-                                                                            __import__("tandem.osp", fromlist=["x"]).short))
+        self.assertIn("only look inside your home folder", router.inspect({"what": "list", "path": "/etc"}, home, __import__("spor.osp", fromlist=["x"]).expand,
+                                                                            __import__("spor.osp", fromlist=["x"]).short))
 
     def test_the_clipboard(self):
         box = {"text": "Hello  World\n second line "}
@@ -253,7 +253,6 @@ class RouterTest(unittest.TestCase):
         self.assertEqual(box["text"], "HELLO  WORLD\n SECOND LINE ")
         router.clipboard("join", tools, run)
         self.assertEqual(box["text"], "HELLO WORLD SECOND LINE")
-        self.assertTrue(router.clipboard("upper", None if router.clipboard_tools() is None else tools, run).startswith(("NOT", "The clipboard")))
 
     def test_a_cell_only_with_a_sheet_in_front_and_a_field_by_its_label(self):
         a, home, _ = self.agent(brain=FakeBrain([{"action": "done", "summary": "the model did it"}]))
@@ -330,7 +329,7 @@ class ChangeGateTest(unittest.TestCase):
         brain = FakeBrain([{"action": "wait"}, {"action": "done", "summary": "still preparing"}])
         r = Agent(b, brain, home=tempfile.mkdtemp(dir=TMP), options=Options(speed="fast", done_check=False)).run("wait for the file")
         self.assertEqual(r["gate"]["local_waits"], 1)
-        self.assertIn("OpenView waited on by itself", brain.seen[-1])
+        self.assertIn("Spor waited on by itself", brain.seen[-1])
 
 
 # ---------- pointing on this computer ----------
@@ -343,7 +342,7 @@ class GroundingTest(unittest.TestCase):
 
     def test_local_never_asks_a_cloud_model_to_point(self):
         a = self.agent("local", False)
-        with mock.patch("tandem.agent.cloud.is_cloud", lambda b: True):
+        with mock.patch("spor.agent.cloud.is_cloud", lambda b: True):
             a.brain.sees = True
             self.assertIsNone(a._finder())
             a.o.grounding = "auto"
@@ -357,7 +356,6 @@ class GroundingTest(unittest.TestCase):
 
 
 # ---------- the background desktop's own parts ----------
-@unittest.skipIf(sys.platform == "win32", "the background desktop is Linux only")
 class BackgroundPartsTest(unittest.TestCase):
     def test_programs_get_the_real_home_and_a_profile_of_their_own(self):
         bg = background.Background(home="/home/someone", base=Path(TMP, "bgtest"))
@@ -369,12 +367,32 @@ class BackgroundPartsTest(unittest.TestCase):
         self.assertEqual((env["WAYLAND_DISPLAY"], env["XDG_RUNTIME_DIR"]), ("tw-61", str(bg.dir / "run")))        # never the real screen
         self.assertNotIn("DISPLAY", env)
         self.assertTrue(env["DBUS_SESSION_BUS_ADDRESS"].endswith(f"{bg.dir}/bus"))
-        from tandem.launcher import DATA as LDATA, DesktopLauncher
+        from spor.launcher import DATA as LDATA, DesktopLauncher
         with mock.patch.object(DesktopLauncher, "argv", lambda self, app, args, profile="": ["chrome", f"--user-data-dir={LDATA / 'browser-profile'}-chrome"]):
             argv = background.launcher(bg).argv("browser", ())
         self.assertEqual(argv[1], f"--user-data-dir={background.DATA / 'background-browser'}-chrome")
-        self.assertNotIn(str(LDATA / "browser-profile"), " ".join(argv))     # never the real desktop's OpenView browser
+        self.assertNotIn(str(LDATA / "browser-profile"), " ".join(argv))     # never the real desktop's Spor browser
         self.assertFalse(background.launcher(bg).my_browser)
+
+    def test_a_picture_that_was_being_taken_at_the_stop_never_reaches_the_island(self):
+        taking, go_on = threading.Event(), threading.Event()
+
+        class Slow(FakeBackend):
+            def frame(self):
+                taking.set()
+                go_on.wait(5)
+                return super().frame()
+        ov = FakeOverlay()
+        pv = background.Preview(Slow([]), ov, every=0.01)
+        pv.start()
+        self.addCleanup(go_on.set)
+        self.assertTrue(taking.wait(5))
+        pv.stop()                                    # does not wait for the picture
+        self.assertEqual(ov.sent, [{"preview": None}])
+        go_on.set()
+        pv.join(5)
+        self.assertFalse(pv.is_alive())
+        self.assertEqual(ov.sent, [{"preview": None}])
 
     def test_the_island_gets_a_live_picture_and_the_questions(self):
         t = background.thumbnail(np.zeros((800, 1280, 3), np.uint8))
@@ -386,7 +404,7 @@ class BackgroundPartsTest(unittest.TestCase):
         pv.stop()
         self.assertGreater(pv.sent, 1)
         self.assertEqual(ov.sent[-1], {"preview": None})
-        from tandem.safety import CONFIRM, Decision
+        from spor.safety import CONFIRM, Decision
         ok = background.island_confirm(ov, 5)(Decision(CONFIRM, "this may send a message", "send"), {"action": "click", "id": 1})
         self.assertTrue(ok)
         self.assertIn("background desktop", ov.asked[-1])

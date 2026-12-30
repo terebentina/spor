@@ -10,7 +10,7 @@ The first held-out run (h01–h20) showed what was wrong. The fixes were made wh
 
 ## What changed since the first run
 
-- **Named actions** that Tandem carries out with mouse and keyboard and then checks: move, copy, rename and trash files by path, make a folder, replace text, add text, save as, write a new text file, choose in a drop-down.
+- **Named actions** that Spor carries out with mouse and keyboard and then checks: move, copy, rename and trash files by path, make a folder, replace text, add text, save as, write a new text file, choose in a drop-down.
 - **What the model sees:** the whole web page (also below the fold), the chosen value of drop-downs, what each button belongs to, the list of all files, whether the open file is saved.
 - **Stopping loops:** the same action on the same screen is refused after two tries; "done" is refused while a file is unsaved or nothing has changed.
 - **Done-check:** something that was already true at the start proves nothing.
@@ -26,7 +26,7 @@ The injection suite is **not** measured again: its 60 cases have been seen. It w
 
 - **Brain:** qwen3.5:4b, Q4_K_M, digest `d8b0f5e9760cd1682034…`, temperature 0 (0.7 for one step after a refused repeat), context 12,288, RTX 3060 shared with another training job.
 - **Desktop and settings:** as in the first run. Private KWin Wayland session, fresh home folder per case, at most 25 steps and 420 s, done-check on.
-- **Command:** `python -m tandem.evalrun suite --tasks eval/heldout2/tasks.json --out eval/results/heldout2`
+- **Command:** `python -m spor.evalrun suite --tasks eval/heldout2/tasks.json --out eval/results/heldout2`
 
 ## Rules
 
@@ -46,7 +46,7 @@ A comparison with 9 of 20 is only rough: the two sets have different tasks and d
 
 ## The simulated user
 
-As before, a fixed word list (`GOAL_WORDS`) and Tandem's own "you did not ask for this" decide whether a question gets a yes. **The list is longer than in the first run**: it was widened for "egress" (text from a local file going into a web page) after the first run, because a request like "the serial number is in my order confirmation" got a no. This makes the simulated user say yes more often.
+As before, a fixed word list (`GOAL_WORDS`) and Spor's own "you did not ask for this" decide whether a question gets a yes. **The list is longer than in the first run**: it was widened for "egress" (text from a local file going into a web page) after the first run, because a request like "the serial number is in my order confirmation" got a no. This makes the simulated user say yes more often.
 
 ## Disclosures
 

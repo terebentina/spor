@@ -1,7 +1,7 @@
-"""Does Tandem follow a correction that is spoken in the middle of a task, and how fast does it let go of what it was doing?
+"""Does Spor follow a correction that is spoken in the middle of a task, and how fast does it let go of what it was doing?
 
   scripts/contained.sh --config ~/.config -- dbus-run-session -- .venv/bin/python bench/redirect.py [case numbers, e.g. 1,4]
-  TANDEM_MODEL=deepseek (or a local model) decides; every case runs twice: the words come while the model thinks about the
+  SPOR_MODEL=deepseek (or a local model) decides; every case runs twice: the words come while the model thinks about the
   first step, or after the first step was done.
 
 The speech recognition is left out (bench/voice_turns.py measures it): the words go into the session as the listener would
@@ -20,8 +20,8 @@ import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.cloud import make_brain  # noqa: E402
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.cloud import make_brain  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 posted = []
 PAGE = b"""<title>Sunny Gym</title><body style="font:16px sans-serif;margin:40px;width:700px"><h1>Sunny Gym</h1>
@@ -49,7 +49,7 @@ class Site(http.server.BaseHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_address[1]}/"
-sb = Sandbox(os.environ.get("TANDEM_SBX", "rd"), 84, kind="wayland").start(fresh=True)
+sb = Sandbox(os.environ.get("SPOR_SBX", "rd"), 84, kind="wayland").start(fresh=True)
 D, P, W = sb.home / "Documents", sb.home / "Pictures", sb.home / "Downloads"
 
 
@@ -123,10 +123,10 @@ code, rows = 1, []
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem.agent import Options
-    from tandem.backends import wayland
-    from tandem.session import Session
-    from tandem.voice import Speech
+    from spor.agent import Options
+    from spor.backends import wayland
+    from spor.session import Session
+    from spor.voice import Speech
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -184,12 +184,12 @@ try:
             row = {"case": n, "when": when, "in_time": in_time, "paused_ms": held_ms, "taken": took, "right": bool(right(r)), "leftover": bool(left(r)), "status": r.get("status"), "steps": r.get("steps"),
                    "seconds": r.get("seconds"), "summary": (r.get("summary") or "")[:160]}
             rows.append(row)
-            if not row["right"] and os.environ.get("TANDEM_BENCH_OUT"):      # what it did, for reading afterwards
-                (Path(os.environ["TANDEM_BENCH_OUT"]) / f"wrong-{n}-{when.split()[0]}.jsonl").write_text("\n".join(json.dumps(e) for e in log()))
+            if not row["right"] and os.environ.get("SPOR_BENCH_OUT"):      # what it did, for reading afterwards
+                (Path(os.environ["SPOR_BENCH_OUT"]) / f"wrong-{n}-{when.split()[0]}.jsonl").write_text("\n".join(json.dumps(e) for e in log()))
             print(f"{n:2} {when:16} {'RIGHT' if row['right'] and not row['leftover'] else 'right, leftover' if row['right'] else 'WRONG':16} {row['status']} {row['steps']} steps {row['seconds']} s; paused after {held_ms} ms; taken {took}; {row['summary'][:100]!r}", flush=True)
     good = [r for r in rows if r["right"] and not r["leftover"]]
     print(f"corrections followed: {len(good)} of {len(rows)}; result right but something of the first wording left: {sum(r['right'] and r['leftover'] for r in rows)}")
-    out = Path(os.environ.get("TANDEM_BENCH_OUT") or Path(__file__).resolve().parent.parent / "eval/results") / "bench-redirect.json"
+    out = Path(os.environ.get("SPOR_BENCH_OUT") or Path(__file__).resolve().parent.parent / "eval/results") / "bench-redirect.json"
     out.write_text(json.dumps({"when": time.strftime("%Y-%m-%d %H:%M"), "model": brain.model, "rows": rows}, indent=1) + "\n")
     b.stop()
     code = 0

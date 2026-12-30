@@ -1,7 +1,7 @@
 """The only way out of the test desktop: model calls, through one socket file.
 
 The desktop container has no internet. The API key stays here, and only these requests pass:
-  /v1/chat/completions  the cloud model set up with `tandem key` (always the model named at the start)
+  /v1/chat/completions  the cloud model set up with `spor key` (always the model named at the start)
   /api/chat, /api/tags  the model server on this computer
   /ocr                  the text reader, which the container has no library for"""
 from __future__ import annotations
@@ -18,9 +18,9 @@ from pathlib import Path
 
 import numpy as np
 
-from tandem import cloud, ocr
+from spor import cloud, ocr
 
-OLLAMA = os.environ.get("TANDEM_OLLAMA", "http://127.0.0.1:11436")
+OLLAMA = os.environ.get("SPOR_OLLAMA", "http://127.0.0.1:11436")
 
 
 class Relay:
@@ -28,16 +28,16 @@ class Relay:
         self.socket, self.log, self.lock, self.reader = socket, log, threading.Lock(), None
         service = cloud.service()
         self.url = (service["url"] + "/chat/completions") if service else cloud.URL
-        self.model = os.environ.get("TANDEM_API_MODEL") or service.get("model") or "deepseek-flash"
+        self.model = os.environ.get("SPOR_API_MODEL") or service.get("model") or "deepseek-flash"
         self.key = cloud.read_key()
-        pick = os.environ.get("TANDEM_SERVICE", "").strip().lower()
+        pick = os.environ.get("SPOR_SERVICE", "").strip().lower()
         if pick:       # a benchmark stays on one service: no switching in the middle of a measurement
             e = next((e for e in cloud.extra_services() if e["name"] == pick), None)
             if e is None and pick != cloud.main_name():
                 raise SystemExit(f"no saved service named {pick}")
             if e:
                 self.url, self.key = e["url"] + "/chat/completions", e["key_file"].read_text().strip()
-                self.model = os.environ.get("TANDEM_API_MODEL") or e["model"]
+                self.model = os.environ.get("SPOR_API_MODEL") or e["model"]
 
     def note(self, **kw):
         with open(self.log, "a") as f:
@@ -87,7 +87,7 @@ class Relay:
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)
-                except BrokenPipeError:     # Tandem gave up waiting and asked again
+                except BrokenPipeError:     # Spor gave up waiting and asked again
                     relay.note(late=True)
 
             def do_GET(self):

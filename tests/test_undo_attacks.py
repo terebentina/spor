@@ -13,8 +13,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from tests import fakes  # noqa: E402,F401  (first: it points the trash and the data folder at a temporary place)
-from tandem import files as fileops, rewind, whatchanged as W  # noqa: E402
-from tandem.rewind import Rewind  # noqa: E402
+import own_folders  # noqa: E402, F401
+from spor import files as fileops, rewind, whatchanged as W  # noqa: E402
+from spor.rewind import Rewind  # noqa: E402
 
 BIG, OTHER = b"F" * 5000, b"G" * 6000
 
@@ -118,7 +119,6 @@ class NamesTest(UndoCase):
                 self.as_before()
 
 
-@unittest.skipIf(os.name == "nt", "links need rights of their own there")
 class LinksTest(UndoCase):
     def test_a_link_left_in_the_old_place(self):
         pics = {"Photos/a.jpg": "picture a", "Photos/b.jpg": "picture b", "Archive": None, "note.txt": "n"}
@@ -153,11 +153,10 @@ class LinksTest(UndoCase):
 
 
 class BrokenOffTest(UndoCase):
-    CHILD = ("import os, signal, sys\nfrom pathlib import Path\nfrom tests import fakes\nfrom tandem import rewind\nrewind.CLOCK = 0.0\nn, real, kill = [0], os.replace, int(sys.argv[2])\n"
+    CHILD = ("import os, signal, sys\nfrom pathlib import Path\nfrom tests import fakes\nfrom spor import rewind\nrewind.CLOCK = 0.0\nn, real, kill = [0], os.replace, int(sys.argv[2])\n"
              "def replace(*a):\n    n[0] += 1\n    if n[0] == kill:\n        os.kill(os.getpid(), signal.SIGKILL)\n    return real(*a)\n"
              "os.replace = replace\nrewind.Rewind.load('t', store=Path(sys.argv[1])).restore(0)\n")
 
-    @unittest.skipUnless(hasattr(signal, "SIGKILL"), "Linux")
     def test_killed_in_the_middle_and_started_again(self):
         for kill in (1, 2, 3):
             d = self.start({f"{i}.txt": f"old {i}" for i in range(4)}, way=False)
@@ -175,7 +174,7 @@ class BrokenOffTest(UndoCase):
 class FullDriveTest(UndoCase):
     def test_nothing_half_finished_stays_behind(self):
         for do in (fileops.copy, fileops.move):
-            for what in ("film.mkv", "Photos") if sys.platform != "win32" else ("film.mkv",):       # there Python copies a folder without the function replaced here
+            for what in ("film.mkv", "Photos"):
                 d = self.start({"film.mkv": BIG, "Photos/1.jpg": "one", "Photos/2.jpg": "two"})
                 stick = self.dir / f"c{self.n}/stick"
                 stick.mkdir()

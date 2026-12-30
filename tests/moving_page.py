@@ -11,7 +11,7 @@ from unittest import mock
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 BROWSERS = [x for x in sys.argv[1:] if x in ("firefox", "chrome")] or ["firefox", "chrome"]
 sb = Sandbox("mv" + "".join(x[0] for x in BROWSERS), {"firefox": 74, "chrome": 73}[BROWSERS[0]], kind="wayland").start(fresh=True)
@@ -75,8 +75,8 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     from gi.repository import GLib
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -120,7 +120,7 @@ try:
         a._front, a._still = a._front_id(), a._take_still()
         a._remember()
         change_page(change, 0.5)
-        b.hands_busy(True)               # what is typed now is OpenView's own
+        b.hands_busy(True)               # what is typed now is Spor's own
         try:
             r = a.execute({"action": "type", "thought": "", "id": e.id, "text": "hello"})
             time.sleep(0.15)

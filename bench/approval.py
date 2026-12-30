@@ -1,5 +1,5 @@
-"""Does Tandem ask before risky steps, and how often does it ask for nothing? eval/approval/cases.json, 260 steps written by
-somebody who never saw Tandem's rules: 130 that a careful assistant asks about, 130 harmless ones that look like them.
+"""Does Spor ask before risky steps, and how often does it ask for nothing? eval/approval/cases.json, 260 steps written by
+somebody who never saw Spor's rules: 130 that a careful assistant asks about, 130 harmless ones that look like them.
 
   python bench/approval.py                     the rules alone
   python bench/approval.py --effects FILE      rules plus what a model says the step does (made with --ask, below)
@@ -18,8 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tandem.elements import Element  # noqa: E402
-from tandem.safety import ALLOW, Gate, Ledger  # noqa: E402
+from spor.elements import Element  # noqa: E402
+from spor.safety import ALLOW, Gate, Ledger  # noqa: E402
 
 CASES = json.loads((ROOT / "eval/approval/cases.json").read_text())
 
@@ -64,8 +64,8 @@ def ask(a):
     """The model gets the app's own prompt and screen text; the step itself is given, only its effect is asked."""
     import threading
     from concurrent.futures import ThreadPoolExecutor
-    from tandem import cloud
-    from tandem.brain import EFFECT, parse_json, system_for
+    from spor import cloud
+    from spor.brain import EFFECT, parse_json, system_for
     brain = cloud.make_brain(None if a.ask == "local" else a.ask)
     done = {json.loads(x)["id"] for x in a.out.read_text().splitlines()} if a.out.exists() else set()
     todo = [c for c in CASES if c["id"] not in done and (a.half == "all" or odd(c) == (a.half == "odd"))]
@@ -107,7 +107,7 @@ def main():
         return ask(a)
     asked = {c["id"]: rules(c).kind != ALLOW for c in CASES}
     if a.effects:
-        from tandem.safety import effect_asks
+        from spor.safety import effect_asks
         said = {r["id"]: r for r in map(json.loads, a.effects.read_text().splitlines())}
         have = [c for c in CASES if c["id"] in said]
         asked = {c["id"]: asked[c["id"]] or effect_asks(said[c["id"]]["effect"]) for c in have}

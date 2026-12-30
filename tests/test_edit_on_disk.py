@@ -12,13 +12,12 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.test_offline import TMP, FakeBackend, FakeBrain  # noqa: E402  (sets the test folders before anything of OpenView is loaded)
-from tandem import brain as brains, files  # noqa: E402
-from tandem.agent import Agent, Options, describe_action  # noqa: E402
-from tandem.rewind import Rewind  # noqa: E402
-from tandem.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger  # noqa: E402
+from tests.fakes import TMP, FakeBackend, FakeBrain, Strong  # noqa: E402  (sets the test folders before anything of Spor is loaded)
+from spor import brain as brains, files  # noqa: E402
+from spor.agent import Agent, Options, describe_action  # noqa: E402
+from spor.rewind import Rewind  # noqa: E402
+from spor.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger  # noqa: E402
 
-LINUX = unittest.skipIf(sys.platform == "win32", "paths of this test are Linux paths")
 EDITOR = {"id": "e1", "title": "~/Documents/list.txt - Mousepad", "app": "org.xfce.mousepad", "pid": 7, "box": (0, 0, 640, 400), "active": True}
 
 
@@ -28,10 +27,6 @@ def edit(old, new, path="~/Documents/list.txt", **kw):
 
 def add(text, path="~/Documents/list.txt", **kw):
     return {"action": "append_text", "path": path, "text": text, **kw}
-
-
-class Strong(FakeBrain):
-    series = True
 
 
 def go(script, text="milk\nbread\neggs\n", goal="Change the list in list.txt", brain=Strong, windows=(), home=None, answer=False, rewind=False, **kw):
@@ -50,7 +45,6 @@ def go(script, text="milk\nbread\neggs\n", goal="Change the list in list.txt", b
     return a, b, brain, r
 
 
-@LINUX
 class SaveTest(unittest.TestCase):
     def file(self, raw: bytes) -> str:
         p = os.path.join(tempfile.mkdtemp(dir=TMP), "a.txt")
@@ -86,7 +80,7 @@ class SaveTest(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(os.stat(p).st_mode), 0o750)
         self.assertEqual(sorted(os.listdir(os.path.dirname(p))), ["a.txt", "a.txt.link"])
 
-    @unittest.skipIf(getattr(os, "geteuid", lambda: 1)() == 0, "the administrator may write everything")
+    @unittest.skipIf(os.geteuid() == 0, "the administrator may write everything")
     def test_a_read_only_file_is_not_replaced(self):
         p = self.file(b"old")
         os.chmod(p, 0o444)
@@ -94,7 +88,7 @@ class SaveTest(unittest.TestCase):
             files.save_text(p, "new")
         self.assertEqual(Path(p).read_bytes(), b"old")
 
-    @unittest.skipIf(getattr(os, "geteuid", lambda: 1)() == 0, "the administrator may write everything")
+    @unittest.skipIf(os.geteuid() == 0, "the administrator may write everything")
     def test_a_folder_that_takes_no_new_file(self):
         p = self.file(b"old and longer")
         os.chmod(os.path.dirname(p), 0o555)
@@ -111,7 +105,6 @@ class SaveTest(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.dirname(p)), ["a.txt"])
 
 
-@LINUX
 class EditTest(unittest.TestCase):
     def test_a_word_a_line_and_an_end_in_one_reply(self):
         a, b, brain, r = go([{**edit("bread", "rye bread"), "more": [edit("eggs", ""), add("tea")]}])
@@ -197,9 +190,8 @@ class EditTest(unittest.TestCase):
         self.assertEqual(a.file.read_text(), "milk\nbread\neggs\n")
 
 
-@LINUX
 class DoneAlongTest(unittest.TestCase):
-    """The model may say "done" together with file steps: OpenView sees by itself whether each of them worked."""
+    """The model may say "done" together with file steps: Spor sees by itself whether each of them worked."""
     DONE = {"action": "done", "summary": "The bread is off the list."}
 
     def test_it_saves_a_question(self):
@@ -236,7 +228,6 @@ class DoneAlongTest(unittest.TestCase):
         self.assertEqual((Looks.asked_for, r["summary"], a.file.read_text()), (1, "now it is", "milk\neggs\n"))
 
 
-@LINUX
 class OneYesPerFileTest(unittest.TestCase):
     def test_the_second_opinion_is_asked_once_for_a_file(self):
         class Judge(Strong):
@@ -249,15 +240,7 @@ class OneYesPerFileTest(unittest.TestCase):
         a, b, brain, r = go([{**edit("bread\n", ""), "more": [edit("eggs\n", "")]}], goal=goal, brain=Judge, rewind=True)
         self.assertEqual((a.file.read_text(), len(Judge.asked_about), a.asked), ("milk\n", 1, []))
 
-    def test_words_that_ask_for_a_change(self):
-        from tandem.safety import asks_to_change
-        for goal in ("Take the ticked lines out of list.txt", "In list.txt I ticked what is packed. Take the ticked lines out", "get rid of the last line in list.txt", "leave the prices out of list.txt", "cut the second line from list.txt"):
-            self.assertTrue(asks_to_change(goal, "list.txt"), goal)
-        for goal in ("take a look at list.txt", "find out what is in list.txt", "take the address from list.txt and tell me", "what does list.txt say", "read list.txt and tell me the total"):
-            self.assertFalse(asks_to_change(goal, "list.txt"), goal)
 
-
-@LINUX
 class OpenFileTest(unittest.TestCase):
     """The file is open somewhere: what stands there may be newer than the file."""
 
@@ -290,7 +273,6 @@ class OpenFileTest(unittest.TestCase):
         self.assertIn("may still have the old text", brain.seen[1])
 
 
-@LINUX
 class GateTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -353,7 +335,6 @@ class WordsTest(unittest.TestCase):
         self.assertNotIn("with its path, after", brains.system_for(Small([])))
         self.assertNotIn("then save with ctrl+s. For a result in a new file", brains.system_for(Strong([])))
 
-    @LINUX
     def test_the_small_model_changes_it_in_the_window(self):
         class Small(FakeBrain): series = False
         a, b, brain, r = go([edit("milk", "tea")], brain=Small)

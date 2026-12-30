@@ -1,4 +1,4 @@
-"""OSWorld-Verified tasks with Tandem, on OSWorld's own desktop and with its own graders (containers by Exgentic).
+"""OSWorld-Verified tasks with Spor, on OSWorld's own desktop and with its own graders (containers by Exgentic).
 
   python bench/osworld/run.py list
   python bench/osworld/run.py run --tasks 3,17 --out eval/results/osworld/dev1 [--model deepseek] [--idle]
@@ -6,7 +6,7 @@
   python bench/osworld/run.py hold --tasks 27 --out DIR      sets the task up and leaves the desktop open (end it with: stop)
 
 Tasks are numbered 0-250 in the order of the offline list. The desktop and the graders sit on a network without
-internet; nothing of this computer is inside except a copy of Tandem (read only) and one result folder per task."""
+internet; nothing of this computer is inside except a copy of Spor (read only) and one result folder per task."""
 from __future__ import annotations
 
 import argparse
@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 HARNESS, DESKTOP = "ghcr.io/exgentic/core/osworld-harness:latest", "ghcr.io/exgentic/core/osworld-desktop:latest"
-TAG = os.environ.get("TANDEM_OSWORLD_TAG", "")      # a second desktop next to a running one
-NET, VOL, BOX, DESK = [f"tandem-osworld{x}{TAG}" for x in ("", "-sock", "-grader", "-desktop")]
-TASKS = Path.home() / ".cache/tandem-osworld/tasks.jsonl"
+TAG = os.environ.get("SPOR_OSWORLD_TAG", "")      # a second desktop next to a running one
+NET, VOL, BOX, DESK = [f"spor-osworld{x}{TAG}" for x in ("", "-sock", "-grader", "-desktop")]
+TASKS = Path.home() / ".cache/spor-osworld/tasks.jsonl"
 NULL_PASS = {39, 231, 270}     # numbers in the list of 335: these pass when nothing is done
 
 
@@ -59,7 +59,7 @@ def up(copy: Path, relay: Path, out: Path, memory: str):
         sh("network", "create", "--internal", NET)
     sh("volume", "create", VOL)
     sh("run", "-d", "--name", DESK, "--network", NET, "--network-alias", "desktop", "--shm-size", "2g", "--memory", memory, "--cpus", "4",
-       "-v", f"{VOL}:/run/desktop", "-v", f"{copy}:/tandem:ro", "-v", f"{relay}:/relay", "-v", f"{out}:/out", DESKTOP)
+       "-v", f"{VOL}:/run/desktop", "-v", f"{copy}:/spor:ro", "-v", f"{relay}:/relay", "-v", f"{out}:/out", DESKTOP)
     sh("run", "-d", "--name", BOX, "--network", NET, "--memory", "4g", "--cpus", "2", "-v", f"{VOL}:/run/desktop", "-e", "EVAL_DESKTOP_HOST=desktop",
        "--entrypoint", "sleep", HARNESS, "infinity")
     # The wrapper in this image does not set the task's cache folder before it grades, which OSWorld's own reset() does. Then a
@@ -104,15 +104,15 @@ def one(t: dict, a, relay_dir: Path, copy: Path, out: Path) -> dict:
         sh("exec", "-i", BOX, "sh", "-c", "cat > /tmp/task.json", input=t["task"])
         (work / "setup.log").write_text(harness("setup", 600))
         res["setup_s"] = round(time.time() - t0, 1)
-        job = {"id": t["id"], "instruction": t["problem"], "model": a.model, "api_model": os.environ.get("TANDEM_API_MODEL", ""), "max_steps": a.max_steps,
-               "pictures": os.environ.get("TANDEM_API_PICTURES") == "1",
+        job = {"id": t["id"], "instruction": t["problem"], "model": a.model, "api_model": os.environ.get("SPOR_API_MODEL", ""), "max_steps": a.max_steps,
+               "pictures": os.environ.get("SPOR_API_PICTURES") == "1",
                "seconds": a.seconds, "idle": a.idle, "frames": a.frames}
         (work / "job.json").write_text(json.dumps(job))
         env = {"HOME": "/home/user", "USER": "user", "DISPLAY": ":0", "XDG_RUNTIME_DIR": "/run/user/1000", "LANG": "en_US.UTF-8",
-               "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus", "PYTHONPATH": "/tandem", "TANDEM_DATA": "/out/data", "XDG_SESSION_TYPE": "x11",
+               "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus", "PYTHONPATH": "/spor", "SPOR_DATA": "/out/data", "XDG_SESSION_TYPE": "x11",
                "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}
         t1 = time.time()
-        r = sh("exec", "-u", "user", "-w", "/home/user", *[x for k, v in env.items() for x in ("-e", f"{k}={v}")], DESK, "/usr/bin/python3", "/tandem/inside.py",
+        r = sh("exec", "-u", "user", "-w", "/home/user", *[x for k, v in env.items() for x in ("-e", f"{k}={v}")], DESK, "/usr/bin/python3", "/spor/inside.py",
                "/out/job.json", "/out/agent.json", check=False, timeout=a.seconds + 240)
         (work / "agent.log").write_text(r.stdout + r.stderr)
         d = json.loads((work / "agent.json").read_text()) if (work / "agent.json").exists() else {"error": "no result", "runs": []}
@@ -162,11 +162,11 @@ def main():
     p.add_argument("where", nargs="?")
     p.add_argument("--tasks", help="numbers, e.g. 3,17")
     p.add_argument("--out")
-    p.add_argument("--model", default=os.environ.get("TANDEM_MODEL") or "deepseek")
+    p.add_argument("--model", default=os.environ.get("SPOR_MODEL") or "deepseek")
     p.add_argument("--max-steps", type=int, default=50)   # OSWorld reports 15, 50 and 100 steps
     p.add_argument("--seconds", type=int, default=900)
     p.add_argument("--memory", default="4g")
-    p.add_argument("--idle", action="store_true", help="do nothing: the grader must say 0, and what Tandem can read is written down")
+    p.add_argument("--idle", action="store_true", help="do nothing: the grader must say 0, and what Spor can read is written down")
     p.add_argument("--frames", action="store_true")
     a = p.parse_args()
     if a.cmd == "table":
@@ -181,10 +181,10 @@ def main():
     from relay import Relay
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    work = Path.home() / ".cache/tandem-osworld"
+    work = Path.home() / ".cache/spor-osworld"
     copy, socket = work / f"code{TAG}", work / f"relay{TAG}"
-    shutil.rmtree(copy, ignore_errors=True)      # this run keeps its own copy: editing Tandem meanwhile does not mix versions
-    shutil.copytree(ROOT / "tandem", copy / "tandem", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(copy, ignore_errors=True)      # this run keeps its own copy: editing Spor meanwhile does not mix versions
+    shutil.copytree(ROOT / "spor", copy / "spor", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(HERE / "inside.py", copy / "inside.py")
     socket.mkdir(parents=True, exist_ok=True)
     if a.cmd == "hold":
@@ -194,7 +194,7 @@ def main():
         work.chmod(0o777)
         up(ROOT, socket, work, a.memory)
         sh("exec", "-i", BOX, "sh", "-c", "cat > /tmp/task.json", input=t["task"])
-        print(harness("setup", 600)[-300:], t["problem"], f"\nopen: docker exec -u user {DESK} ...; /tandem is the project itself, read only; /out is {work}")
+        print(harness("setup", 600)[-300:], t["problem"], f"\nopen: docker exec -u user {DESK} ...; /spor is the project itself, read only; /out is {work}")
         return
     Relay(socket / "relay.sock", out / "relay.log").serve()
     for n in [int(x) for x in a.tasks.split(",")]:

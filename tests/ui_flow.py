@@ -1,6 +1,6 @@
 """The GTK 4 windows, used as a person would, through the accessibility tree (behind the wall):
 welcome Next x4 + Start saves the choices and 'welcomed'; settings switches save at once; Add a model service
-opens and refuses to save without a key; the pairing dialog opens; Restart starts OpenView when none runs.
+opens and refuses to save without a key; the pairing dialog opens; Restart starts Spor when none runs.
 
     scripts/contained.sh -- .venv/bin/python tests/ui_flow.py
 """
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, os.getcwd())
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 ok_all = []
 
@@ -30,12 +30,12 @@ try:
     import gi
     gi.require_version("Atspi", "2.0")
     from gi.repository import Atspi
-    from tandem import app as A
-    A.CONF = sb.home / ".config/tandem"
+    from spor import app as A
+    A.CONF = sb.home / ".config/spor"
     A.SETTINGS = A.CONF / "settings.json"
     A.DATA = sb.home / ".local/share"
-    A.LOG = A.DATA / "tandem/app.log"
-    A.PID = A.DATA / "tandem/app.pid"
+    A.LOG = A.DATA / "spor/app.log"
+    A.PID = A.DATA / "spor/app.pid"
     env = {**os.environ, "NO_AT_BRIDGE": "0", "GTK_A11Y": "atspi"}
 
     def find(pred, root=None, depth=0):
@@ -78,15 +78,15 @@ try:
         return json.loads(A.SETTINGS.read_text()) if A.SETTINGS.exists() else {}
 
     # ---- welcome ----
-    p = subprocess.Popen([sys.executable, "-m", "tandem.cli", "welcome"], env=env, stderr=subprocess.PIPE, text=True)
+    p = subprocess.Popen([sys.executable, "-m", "spor.cli", "welcome"], env=env, stderr=subprocess.PIPE, text=True)
     t0 = time.time()
     while find(named("Next")) is None and time.time() - t0 < 20:
         time.sleep(0.3)
     check("welcome opens on its first page", find(named("Next")) is not None)
     steps = [press("Next") for _ in range(4)]
     check("Next goes through four pages", all(steps), str(steps))
-    check("last page has Start OpenView", find(named("Start OpenView")) is not None)
-    press("Start OpenView")
+    check("last page has Start Spor", find(named("Start Spor")) is not None)
+    press("Start Spor")
     try:
         rc = p.wait(timeout=10)
     except subprocess.TimeoutExpired:
@@ -97,14 +97,14 @@ try:
 
     # closing without Start: exit 1, the app does not start
     A.save({**s, "welcomed": False})
-    p = subprocess.Popen([sys.executable, "-m", "tandem.cli", "welcome"], env=env, stderr=subprocess.DEVNULL)
+    p = subprocess.Popen([sys.executable, "-m", "spor.cli", "welcome"], env=env, stderr=subprocess.DEVNULL)
     time.sleep(3)
     p.terminate()
     check("closing the welcome is not a yes", p.wait(timeout=10) != 0 and settings().get("welcomed") is False)
 
     # ---- settings ----
     A.save({**settings(), "welcomed": True, "hide_open_windows": False, "memory_vault": "~/Notes/Vault"})
-    p = subprocess.Popen([sys.executable, "-m", "tandem.cli", "settings"], env=env, stderr=subprocess.PIPE, text=True)
+    p = subprocess.Popen([sys.executable, "-m", "spor.cli", "settings"], env=env, stderr=subprocess.PIPE, text=True)
     time.sleep(3.5)
     sw = find(lambda c: (c.get_name() or "").startswith("Hide what is open") and c.get_state_set().contains(Atspi.StateType.SHOWING))
 
@@ -134,25 +134,29 @@ try:
     check("Memory vault row shows the saved vault", vault is not None and shown_path is not None, "row" if vault else "no row")
     check("Off switches the long memory off", press("Off") and settings().get("memory_vault") == "", str(settings().get("memory_vault")))
     check("Choose… is there", find(named("Choose…", "button")) is not None)
-    check("Model tab", press("Model", None) or True)
+    check("Models tab", press("Models", None))
     opened = press("Add a model service", None)
     time.sleep(1.2)
     dlg = find(named("Add a model service", None))
     check("Add a model service opens", opened and dlg is not None)
+    subprocess.run(["gdbus", "call", "--session", "--dest", "org.spor.Spor.Settings", "--object-path", "/org/spor/Spor/Settings", "--method",
+                    "org.freedesktop.Application.ActivateAction", "close", "[]", "{}"], env=env, capture_output=True)      # as the tray icon does
+    time.sleep(1)
+    check("closing the settings from the tray leaves an open dialog alone", find(named("Add a model service", None)) is not None and find(named("Cancel")) is not None)
     press("Save")
     time.sleep(1)
-    from tandem import cloud
+    from spor import cloud
     check("Save without a key saves nothing", not list((A.CONF / "services").glob("*.json")) if (A.CONF / "services").exists() else True)
     cancelled = press("Cancel")
     tab = press("Phone", None)
-    from tandem.backends import wayland
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"; wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     bk = wayland.WaylandDesktop(stop_shortcut=None).start()
     shown = press("Show the pairing code", "button")
     time.sleep(1.5)
     scan = find(lambda c: "Scan this" in (c.get_name() or ""))
     if scan is None:
-        from tandem import vision
+        from spor import vision
         vision.save_png(bk.frame()[0], Path("eval/results/scratch/ui_flow_phone.png"))
     if scan is not None:
         print("found:", scan.get_role_name(), [str(x) for x in scan.get_state_set().get_states()][:8])

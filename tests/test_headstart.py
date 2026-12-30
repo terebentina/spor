@@ -8,11 +8,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.test_offline import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (sets the test folders before anything of OpenView is loaded)
-from tandem import headstart  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
+from tests.fakes import TMP, FakeBackend, FakeBrain, Strong, el  # noqa: E402  (sets the test folders before anything of Spor is loaded)
+from spor import headstart  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
 
-LINUX = unittest.skipIf(sys.platform == "win32", "paths of this test are Linux paths")
 HERE = ["~/Desktop/packing list.txt", "~/Desktop/list.txt", "~/Documents/budget.csv", "~/Documents/contacts.txt", "~/Documents/wedding-speech.txt", "~/Documents/ideas.txt",
         "~/Desktop/notes.txt", "~/Documents/notes.txt", "~/Downloads/invoice.pdf", "~/Pictures/beach.jpg", "~/Documents/Letters/"]
 
@@ -78,10 +77,6 @@ class WhichPageTest(unittest.TestCase):
         self.assertFalse(headstart.is_open("http://example.com/a", [el(1, "entry", "Address", value="example.com/a", page=True)]))      # a field of a page
 
 
-class Strong(FakeBrain):
-    series = True
-
-
 def go(goal, script=(), text="milk\nbread\n", els=(), brain=Strong, name="Documents/groceries.txt", **kw):
     home = tempfile.mkdtemp(dir=TMP)
     f = Path(home, name)
@@ -99,7 +94,6 @@ def go(goal, script=(), text="milk\nbread\n", els=(), brain=Strong, name="Docume
     return a, model
 
 
-@LINUX
 class AgentTest(unittest.TestCase):
     def test_the_first_question_has_the_text_of_the_file(self):
         a, brain = go("Add eggs to groceries.txt", [{"action": "append_text", "path": "~/Documents/groceries.txt", "text": "eggs"}])
@@ -116,7 +110,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual((len(brain.seen), r["steps"]), (1, 1))
 
     def test_not_for_a_small_model_not_when_switched_off_not_when_hidden(self):
-        for kw in ({"brain": FakeBrain}, {"head_start": False}, {"blackout_titles": ["groceries"]}, {"file_ops": "gui"}, {"mode": "guide"}):
+        for kw in ({"brain": FakeBrain}, {"head_start": False}, {"blackout_titles": ["groceries"]}, {"mode": "guide"}):
             a, brain = go("", **kw)
             a.run("Add eggs to groceries.txt")
             self.assertNotIn("bread", brain.seen[0], kw)

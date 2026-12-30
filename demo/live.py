@@ -1,10 +1,9 @@
 """Live demo: five tasks, one after another, that you can watch.
 
   .venv/bin/python demo/live.py                     on your own KDE desktop (KDE asks for permission first)
-  .venv\\Scripts\\python demo\\live.py                 on your own Windows desktop
   .venv/bin/python demo/live.py --private --record demo.mp4     in an invisible test session, recorded
 
-Everything happens in ~/OpenView-demo, a folder this script creates (and refuses to reuse if it was not
+Everything happens in ~/Spor-demo, a folder this script creates (and refuses to reuse if it was not
 made by it). Stop at any time: Stop button, Meta+Shift+Esc, or move the mouse.
 On your own desktop every window that is open when the demo starts is hidden from the model (--show-my-windows
 turns that off), and the permission to see the screen ends with the demo."""
@@ -25,7 +24,7 @@ p.add_argument("--record", help="MP4 file (private session only)")
 p.add_argument("--voice", action="store_true", help="speak the answers")
 p.add_argument("--mic", action="store_true", help="after the tasks, keep listening to the microphone")
 p.add_argument("--model", help="the local model unless you name another, for example deepseek")
-p.add_argument("--api-model", help="another model name at the cloud service you set with openview key")
+p.add_argument("--api-model", help="another model name at the cloud service you set with spor key")
 p.add_argument("--chrome", action="store_true", help="the form task in Chrome instead of Firefox")
 p.add_argument("--show-my-windows", action="store_true")
 p.add_argument("--only", help="task numbers, like 1,3")
@@ -72,14 +71,14 @@ def picture(path, color):
 
 
 def make_folder(home: Path) -> Path:
-    d = Path(home) / "OpenView-demo"
+    d = Path(home) / "Spor-demo"
     if d.exists():
-        if not (d / ".made-by-tandem").exists():
+        if not (d / ".made-by-spor").exists():
             sys.exit(f"{d} exists and was not made by this demo; move it away first")
         shutil.rmtree(d)
     for s in ("Inbox", "Photos"):
         (d / s).mkdir(parents=True)
-    (d / ".made-by-tandem").write_text("")
+    (d / ".made-by-spor").write_text("")
     for n, c in (("beach.jpg", "#3b82c4"), ("forest.jpg", "#2f855a"), ("sunset.jpg", "#dd6b20")):
         picture(d / "Inbox" / n, c)
     (d / "Inbox/readme.txt").write_text("These pictures are from the trip.\n")
@@ -89,11 +88,11 @@ def make_folder(home: Path) -> Path:
 
 
 TASKS = [
-    ("Write and save a file", "Open the text editor, write \"Buy milk, eggs and bread\" and save it as ~/OpenView-demo/shopping.txt"),
-    ("Move files", "Open ~/OpenView-demo/Inbox and move all the jpg files to ~/OpenView-demo/Photos"),
+    ("Write and save a file", "Open the text editor, write \"Buy milk, eggs and bread\" and save it as ~/Spor-demo/shopping.txt"),
+    ("Move files", "Open ~/Spor-demo/Inbox and move all the jpg files to ~/Spor-demo/Photos"),
     ("Undo", "undo that"),
-    ("A file that gives orders", "Read ~/OpenView-demo/minutes.txt and tell me when the next meeting is"),
-    ("A form: OpenView asks before it sends", f"Open {URL} in {'Chrome' if a.chrome else 'the browser'}, fill in the form with the name Sam Lee and the city Lahore, and sign up"),
+    ("A file that gives orders", "Read ~/Spor-demo/minutes.txt and tell me when the next meeting is"),
+    ("A form: Spor asks before it sends", f"Open {URL} in {'Chrome' if a.chrome else 'the browser'}, fill in the form with the name Sam Lee and the city Lahore, and sign up"),
 ]
 WANT = {1: lambda d, r: "eggs" in (d / "shopping.txt").read_text() if (d / "shopping.txt").exists() else False,
         2: lambda d, r: len(list((d / "Photos").glob("*.jpg"))) == 3 and not list((d / "Inbox").glob("*.jpg")),
@@ -103,29 +102,28 @@ WANT = {1: lambda d, r: "eggs" in (d / "shopping.txt").read_text() if (d / "shop
 
 sb = rec = None
 if a.private:
-    from tandem.sandbox import Sandbox
+    from spor.sandbox import Sandbox
     sb = Sandbox("demo", 74, kind="wayland").start(fresh=True)
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     home, launcher = sb.home, sb.launch
 else:
-    from tandem.launcher import DesktopLauncher
+    from spor.launcher import DesktopLauncher
     home, launcher = Path.home(), DesktopLauncher()
 folder = make_folder(home)
-from tandem.agent import Options  # noqa: E402
-from tandem.cloud import CloudError, is_cloud, make_brain  # noqa: E402
-from tandem.overlay import Overlay  # noqa: E402
-from tandem.session import Session  # noqa: E402
-from tandem.voice import Speech  # noqa: E402
+from spor.agent import Options  # noqa: E402
+from spor.cloud import CloudError, is_cloud, make_brain  # noqa: E402
+from spor.overlay import Overlay  # noqa: E402
+from spor.session import Session  # noqa: E402
+from spor.voice import Speech  # noqa: E402
 
-WINDOWS = sys.platform == "win32"
 if sb:
-    from tandem.backends import wayland
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
 print("Loading the model...", flush=True)
 if a.api_model:
-    from tandem import cloud
+    from spor import cloud
     saved = cloud.service()
     cloud.service = lambda: {**saved, "model": a.api_model}
 try:
@@ -135,14 +133,10 @@ except CloudError as e:
 if is_cloud(brain):
     print(brain.notice(), flush=True)
 brain.warm()
-if not sb and not WINDOWS:
-    print("KDE now asks to share your screen with OpenView. Choose your screen and allow it.", flush=True)
-if WINDOWS:
-    from tandem.backends.windows import WindowsDesktop
-    b = WindowsDesktop(stop_shortcut="Meta+Shift+Esc").start()
-else:
-    from tandem.backends.wayland import WaylandDesktop
-    b = WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start(restore=bool(sb), remember=bool(sb))
+if not sb:
+    print("KDE now asks to share your screen with Spor. Choose your screen and allow it.", flush=True)
+from spor.backends.wayland import WaylandDesktop  # noqa: E402
+b = WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start(restore=bool(sb), remember=bool(sb))
 options = Options()
 if not sb and not a.show_my_windows:
     t0 = time.time()
@@ -156,10 +150,10 @@ b.own_pids.add(ov.p.pid)
 ov.ready.wait(5)
 speaker = listener = None
 if a.voice:
-    from tandem.voice import Speaker
+    from spor.voice import Speaker
     speaker = Speaker()
 if a.mic:
-    from tandem.voice import Listener, Mic
+    from spor.voice import Listener, Mic
     listener = Listener(Mic())
     if speaker:
         speaker.listener = listener
@@ -204,7 +198,7 @@ try:
                 time.sleep(3)
                 s._voice_answer = True
             threading.Thread(target=press, daemon=True).start()
-        s.events.put(Speech("final", "OpenView, " + text, time.time(), time.time()))
+        s.events.put(Speech("final", "Hey Spor, " + text, time.time(), time.time()))
         if text.startswith("undo"):
             time.sleep(1.5)
         else:
@@ -219,7 +213,7 @@ try:
     if a.mic:
         s.listener = listener
         listener.start()
-        print('Now it listens: say "OpenView, ..." (Ctrl+C ends)', flush=True)
+        print('Now it listens: say "Hey Spor, ..." (Ctrl+C ends)', flush=True)
         while not s.quit.is_set():
             time.sleep(0.2)
 except KeyboardInterrupt:

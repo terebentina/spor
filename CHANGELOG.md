@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+**The program is called Spor now, and you call it with "Hey Spor".** The command is `spor`, settings are in
+`~/.config/spor`, data in `~/.local/share/spor`, and variables start with `SPOR_`; nothing saved under an earlier name is read. Task notes
+("Long memory") go to a new folder `Spor` in your notes; the old ones stay in theirs. After an update: run `bash scripts/install.sh` once,
+which makes the command and the new entry in the app menu; pair the phone again; and if a coding agent uses it, paste the output of
+`spor mcp --print-config` again.
+
+**Linux only.** The code for Windows and the untested trash code for macOS are gone, with their scripts, tests and packages. The safety rules still know
+Windows commands and paths, because those can be typed on Linux too (PowerShell, Wine, a remote computer).
+
+**A tray icon** while Spor runs. A click opens a menu: the settings, which it also closes, and most of what the island's menu offers. The
+settings window opens once: a second start brings it to the front.
+
+**An Android app for the phone link** (`android/`). Hold to talk, Spor's questions, the live screen, the log, typing, Stop, Pause and
+Undo, as on the phone page, which stays. To pair, scan the QR code on the computer in the app. The code now also
+holds the fingerprint of the computer's certificate: there is nothing to compare, no browser warning, and a computer that shows another
+certificate gets nothing. Without a camera, paste the pairing link in the settings. You build the app yourself for now. Tested only on an emulator with Android 16, with a made-up session: what was not tried is in the guide.
+
+**Listening and speaking can run on a model server.** Settings, *Model* is now *Models*: one place for the services and for the models that think, listen
+and speak, each on this computer or of a saved service (oMLX on a Mac, for example). With a service for both, nothing of speech runs or is downloaded
+here, and you talk with Meta+Shift+Space or your phone. "Hey Spor" still works if you switch *Listen for the name* on again (131 MB on this computer). `spor speech --off` now means
+"listen on this computer". A stop now also counts for what you said with the key or into the phone just before it: words that were not read yet start nothing. And a "yes" from before an assistant program asks to undo files no longer allows it.
+
+**Spor draws in drawing programs.** "Draw a stick man" in Drawpile, for example: a whole figure of lines, curves and circles in one step, with the
+program's own pen, or shape by shape with its line and ellipse tools, without asking the model again after every stroke. Stop, your voice or your
+hand on the mouse lifts the pen at once, and Spor notices if no ink came. In a web page it asks first, once for a whole drawing. What it cannot do
+is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Stop (the button, the keys, the phone or your voice) now also ends a single step that an assistant program
+makes through `spor mcp`.
+
+**The installer** asks where speech runs before it downloads anything. On an image-based system (Bazzite, Kinoite) it no longer offers `dnf`. It uses the
+system's Python even if another one comes first on the path, and one part that has no version for your Python no longer stops the others.
+`--no-models` now means "on a model server": on a computer that listens and speaks with its own models, both stop until you choose again in Settings, Models.
+
 ## 0.3.0 (23 December 2026)
 
 **Timers, reminders and "tell me when ..."** (23 December 2026)
@@ -7,7 +41,7 @@
 - "Set a pasta timer for twelve minutes", "remind me at five to call the bank", "every weekday at eight open my mail", "tell me when the
   download is done", "tell me when it says finished", "how much time is left", "cancel the timer". Understood by rules: no model is
   asked, it works offline and also while a task runs. The next timer counts down on the island. The list is kept over a restart, and
-  what came due while OpenView was closed is told at the next start.
+  what came due while Spor was closed is told at the next start.
 - "Tell me when it says ..." reads a window that lies behind another one (2 ms a look, every 2.5 s) and sends nothing anywhere.
 
 **The island, new.** At rest it is only the eye. It grows with what it says, goes to the other edge when the mouse comes near, and uses no
@@ -15,7 +49,7 @@ processor time while nothing happens. Larger fonts and the desktop's "more contr
 
 **Faster** (22 December 2026; measured on one computer, a Ryzen 5 3600; how: `docs/research/speed.md`)
 
-- **Half a minute after every task.** At the end of each task OpenView compared your folders by reading every file twice. In 53 runs
+- **Half a minute after every task.** At the end of each task Spor compared your folders by reading every file twice. In 53 runs
   with real folders (2,800 files) that took 30 s (median), up to 44 s, before "Done" was over. Now it looks at sizes and times and
   reads only what changed: 0.04 s for as many files. No test had shown it, because test folders are small.
 - **The restore point is made while the model thinks**, not before. Where the disk has no cheap copies (ext4, Windows), only what
@@ -32,19 +66,19 @@ processor time while nothing happens. Larger fonts and the desktop's "more contr
 - **Reading a window** takes a third to a sixth of the time (a page with 400 elements: 67 ms instead of 278).
 - **No more fixed waits** after a click or for a program to open: 0.35 s instead of 0.90 s for a window, 0.16 s instead of 0.40 s for a click.
 - **Your words are ready 0.33 s after you stop speaking** a plain command (before: 0.92 s).
-- **The start.** The island is there at once, not after everything is loaded. If OpenView's folder is on an old hard disk or a Windows
+- **The start.** The island is there at once, not after everything is loaded. If Spor's folder is on an old hard disk or a Windows
   partition, `scripts/fast_disk.sh` keeps its packages on your fast disk (the installer does it by itself).
 
 **New**
 
 - **What changed.** After a task the island says how many files it changed. A click shows each of them, line by line, also inside Word,
-  Excel and OpenDocument files, and puts back a single one. By voice: "OpenView, what did you change?", "put the budget back".
-  On the phone too, and as `openview changes`.
+  Excel and OpenDocument files, and puts back a single one. By voice: "Hey Spor, what did you change?", "put the budget back".
+  On the phone too, and as `spor changes`.
 - **Another speech model.** NVIDIA's Parakeet instead of Whisper: 2.4 % of the words wrong instead of 4.9 % on 400 recordings of read
   English, 9 % instead of 20 % on South Asian English, about eight times faster, and the install is 225 MB smaller. `--stt exact`
-  hears still better. The name "OpenView" is looked for in the sound itself: in 920 pieces of other talk it was never found by mistake.
+  hears still better. Its name is looked for in the sound itself: in 920 pieces of other talk it was never found by mistake.
 - **A TV or a talk in the room** no longer holds a task up or steers it. In a room with other voices only what is said to
-  OpenView by name counts, and a "yes" from the TV answers no question.
+  Spor by name counts, and a "yes" from the TV answers no question.
 - **Several monitors** are read and pointed at rightly, and unplugging one no longer ends the task (KDE).
 - **The question before an order names the total**, not only the first product.
 - **PDFs in the browser** are read completely, not only the page in sight.
@@ -53,12 +87,12 @@ processor time while nothing happens. Larger fonts and the desktop's "more contr
 
 - **onnxruntime**, the library that runs the speech models, sends the kind of computer, the program's path and a device number to
   Microsoft unless it is told not to. It is told now. It never sent sound or words.
-- What people in the room say to each other is no longer written into OpenView's log, only how many words it was.
+- What people in the room say to each other is no longer written into Spor's log, only how many words it was.
 
 **Fixed**
 
-- **A second click on the icon** while OpenView was starting ended it.
-- **Ordinary sentences** that begin like "stop" ("OpenView, stock prices ...") were taken for it while half spoken: 42 of 64 with the
+- **A second click on the icon** while Spor was starting ended it.
+- **Ordinary sentences** that begin like "stop" ("Hey Spor, stock prices ...") were taken for it while half spoken: 42 of 64 with the
   old speech model, 0 of 64 now, and 0 of 440 with other people's voices.
 - **"But my own check does not agree"** was said after 50 of 53 results that were right. The check behind it is gone for strong models.
 - **The gate that asks first** takes a command line apart the way a shell does. Erasing the disk, the home folder or a main folder is
@@ -76,17 +110,17 @@ processor time while nothing happens. Larger fonts and the desktop's "more contr
   the beginning swallowed the words behind it in 25 of 288 readings, now 0. "Yes, but only two tickets" counted as a plain yes.
 - **The question before a risky step.** Buttons for buying and sending are known in more languages. What you have in a file and what goes to a page is compared
   also when a number is written in another way or the text is encoded. More browsers, chats and mail programs are recognised.
-- **The terminal.** Something half typed at the prompt, by you, OpenView or another program, no longer runs together with the next command.
-- **Coding agents (`openview mcp`).** One odd byte or broken line ended the server. Wrong arguments are named now. What one call typed is
+- **The terminal.** Something half typed at the prompt, by you, Spor or another program, no longer runs together with the next command.
+- **Coding agents (`spor mcp`).** One odd byte or broken line ended the server. Wrong arguments are named now. What one call typed is
   remembered in the next one.
 - **Clicks by number.** With the mouse pointer beside a button the wrong line could be taken for it (88 of 300 made-up lists, now 0).
 - **Your own browser.** The page you had open (a chat, a bank) was shown to the model as soon as a task needed the browser. Now it stays
-  hidden, unless the task is about that page or you name it. OpenView works in a new tab, and after a task your other tabs are yours again.
+  hidden, unless the task is about that page or you name it. Spor works in a new tab, and after a task your other tabs are yours again.
 - **A guessed home folder** (`file:///home/user/...`) is put right. Before, Chrome found nothing there and the page was opened again and again.
 - **Windows:** the island no longer changes its width every second while a timer runs.
 - **Undo on Windows.** Restore points did not recognise the copy made before, so every task copied all files again. A file in the
   recycle bin was listed under "What changed" as deleted. Found by running the offline tests with Windows Python (under Wine).
-- **Old output above an empty prompt** (`main -> install`) was taken for a command somebody had left there, and OpenView refused to type.
+- **Old output above an empty prompt** (`main -> install`) was taken for a command somebody had left there, and Spor refused to type.
 - **A command left in a Windows terminal** (`rm -rf …`, `Remove-Item …`) is noticed there too, not only on Linux.
 - **Undo.** On Windows and ext4 a restore point that failed half way could have moved files into the trash that no task had touched.
 - **The phone.** After a restart it could show an old question while its button answered a new one.
@@ -94,8 +128,8 @@ processor time while nothing happens. Larger fonts and the desktop's "more contr
 **Clicks that find their target**
 
 - **Clicks by position.** A click at a place in the picture (no listed button there) went to where the thing was seconds ago.
-  Now OpenView keeps small copies of what the screen shows while the model thinks, follows the thing through them, and
-  clicks where it is now. Something that keeps moving is followed live and aimed ahead of; how far ahead, OpenView measures
+  Now Spor keeps small copies of what the screen shows while the model thinks, follows the thing through them, and
+  clicks where it is now. Something that keeps moving is followed live and aimed ahead of; how far ahead, Spor measures
   from its own clicks. What turned at a wall before is expected to turn there again. Of ten equal buttons it takes the one
   that was meant, or none. With a real model on a page where every button moves, it hit 48 of
   48; the same model's clicks at the place it pointed hit 4 of 48.
@@ -105,7 +139,7 @@ processor time while nothing happens. Larger fonts and the desktop's "more contr
 - **Words read from the picture** (a canvas, a program that lists nothing) and the click now come from the same picture. They
   were a few tenths of a second apart, so a click on something moving went beside it.
 - **Buttons that moved in Chrome.** Chrome goes on listing a button at its old place when a script or an animation moved it,
-  so a click by number could miss it or hit its neighbour. Right before the click OpenView now asks the browser what is at that point
+  so a click by number could miss it or hit its neighbour. Right before the click Spor now asks the browser what is at that point
   and looks whether the button's words are drawn there. If not, it presses the button through the browser.
 - **A message that comes in front of a button** while the model thinks is noticed: nothing is pressed, the model looks again.
 - **The first click by identity in Firefox** failed because Firefox names a button's actions only when asked twice.
@@ -126,15 +160,15 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
 `tests/moving_page.py`):
 
 - **Clicks on a page that moved.** Seconds pass between the picture the model decides from and the click. A banner that
-  came late could push "Buy" to where "Cancel" was, and OpenView clicked "Buy" (shown in Firefox). Right before a click it
+  came late could push "Buy" to where "Cancel" was, and Spor clicked "Buy" (shown in Firefox). Right before a click it
   now asks the program where the button is and what it says: it follows a button that moved, and does not click one that
   is gone or says something else.
-- **An ended screen share.** If you stopped sharing, or the video service restarted, OpenView went on working from the
+- **An ended screen share.** If you stopped sharing, or the video service restarted, Spor went on working from the
   last picture. Now it opens a broken share again, and ends the task with a message if you stopped it. "Go on" shares
   the screen again and goes on, also after the screen was locked.
 - **Undo.** Your own save of a file while a task ran is kept aside instead of lost. A task that crashed, or that had no
   restore point, no longer makes "undo" take back something else. Files that could not be read are not taken for new.
-  Copies no longer fill the disk, and OpenView says when something cannot be undone.
+  Copies no longer fill the disk, and Spor says when something cannot be undone.
 - **Files.** Two files with one name do not replace each other, half a copy does not stay behind, a failed replacement
   puts the old file back, and names like "Report v2.1" or `a.tar.gz` keep their right ending.
 - **Questions.** Talk in the room, or a "yes" that began before the question, is not an answer. Words like "open the
@@ -142,7 +176,7 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
 - **Asking first.** Commands hidden behind quotes, line breaks, menu "Paste" or a file you double-click are recognised.
   Everyday commands that only read ask less. "Write an email but don't send it" does not count as asking to send.
 - **Microphone.** It comes back after the sound service restarts or a headset is unplugged. If nothing can be heard,
-  OpenView says why. Without a voice or a speech model it still starts and works in writing.
+  Spor says why. Without a voice or a speech model it still starts and works in writing.
 - **Model services.** An answer that cannot be used goes to the next saved service instead of ending the task.
 - **Windows and programs.** Two windows with one title are told apart, scrolling aims at the part that shows, a
   terminal can be opened in a folder, and the island comes back after it moved out of the way of a click.
@@ -153,9 +187,9 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
 
 - Long X threads: each post box is scrolled into sight before it is typed into (a box below the compose window's edge lost the start of its post), and a box X is building again is waited for.
 - Your own browser that cannot be read (started while the desktop's accessibility was off, for example by the
-  session after a reboot) is closed the clean way and started again by OpenView, readable, with its tabs back; the
+  session after a reboot) is closed the clean way and started again by Spor, readable, with its tabs back; the
   desktop's accessibility switch is turned on so later starts are readable too. Before, every click in it was a guess.
-  `TANDEM_FIX_BROWSER=off` turns this off. (A running Chrome cannot be switched over: chrome://accessibility does not help.)
+  `SPOR_FIX_BROWSER=off` turns this off. (A running Chrome cannot be switched over: chrome://accessibility does not help.)
 - Empero is a known model service (Muse Glimmer, Otter Alpha, NemoChonk).
 - With "trust my words", a terminal command the task writes itself ("run python3 speedup.py", "run npm test"), or a
   script it names ("run speedup.py" -> `python3 speedup.py`), runs without a question. Still asked: pipes, redirects,
@@ -164,10 +198,10 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
   `python3 speedup.py` ...") and "go on" or "yes" within 4 hours picks the task up from that step.
 - When the wait for an answer runs out, the task ends at that step and names it. Before, it went on, a review sent
   its "done" back, and it typed a command into whatever window the user had in front meanwhile (VS Code).
-- Typing and keys are refused when another window came to the front while OpenView waited (a question, a pause):
-  the user brought it there. OpenView has to focus its own window first.
+- Typing and keys are refused when another window came to the front while Spor waited (a question, a pause):
+  the user brought it there. Spor has to focus its own window first.
 - Windows: questions about folders inside the home folder were answered "not in your home folder" (backslash paths).
-- A question nobody answers no longer ends the task: it stays open for 30 minutes (`TANDEM_KEEP_ASKING`, seconds),
+- A question nobody answers no longer ends the task: it stays open for 30 minutes (`SPOR_KEEP_ASKING`, seconds),
   the island counts down in minutes ("Cancel (29:12)"), and Do it, the answer keys, a spoken yes or the phone still
   answer it; the task goes on from that step with everything it knew. After the first minute one desktop
   notification says what waits for a yes. When the time runs out the task ends and says nothing was done after that step.
@@ -180,14 +214,14 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
   player), so a video watched in parts lines up; words from you end a watch at once; the video's address is saved
   with its note, so a summary's real link is no longer taken for a made-up one.
 - "Stop" while a question is open now ends the task; "cancel" or "never mind" turn down only that step.
-- Settings, General, *Long memory*: choose the Obsidian vault (or any folder) where OpenView keeps one note per task
-  and finds earlier ones; *Off* switches it off. Before, the vault could only be set with TANDEM_MEMORY_VAULT.
-- Pause and continue. "OpenView, pause" (also "wait", "hold on", "one moment") now holds the running task instead
-  of ending it, for up to 4 hours; "OpenView, continue" goes on from where it was, after looking at the screen
+- Settings, General, *Long memory*: choose the Obsidian vault (or any folder) where Spor keeps one note per task
+  and finds earlier ones; *Off* switches it off. Before, the vault could only be set with SPOR_MEMORY_VAULT.
+- Pause and continue. "Hey Spor, pause" (also "wait", "hold on", "one moment") now holds the running task instead
+  of ending it, for up to 4 hours; "Hey Spor, continue" goes on from where it was, after looking at the screen
   again (a step decided before the pause is not carried out). "Stop" still ends the task. While paused, a correction
   is noted and the task keeps holding; "wait" while a question is open keeps the question open. The phone page has
   a Pause / Continue button. A timed task gets the paused time back.
-- Watch a video (`watch_video`): OpenView watches the video in the window in front on this computer, without a
+- Watch a video (`watch_video`): Spor watches the video in the window in front on this computer, without a
   model call per second. It records the computer's sound and writes the speech down with times (Whisper), looks at
   the window twice a second, keeps each new scene, reads text on the scenes, and ends after the time asked for or
   8 s after the picture stood still and the sound went silent. The model gets a timeline ("[0:05] said: ...",
@@ -196,35 +230,35 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
   the whole computer's sound. Test: `tests/video_live.py` (a two-slide lesson with spoken sentences, played by
   ffplay in the walled test desktop with its own PipeWire): 8/8.
 
-- Talk over OpenView (Linux, PipeWire): with echo cancellation the microphone stays open while OpenView speaks.
+- Talk over Spor (Linux, PipeWire): with echo cancellation the microphone stays open while Spor speaks.
   Words said over its voice make it go quiet, and "stop" acts on its first words. `--echo-cancel auto|load|off`
-  (Settings, Voice, *Talk over OpenView*): `auto` uses an echo-cancel pair PipeWire already has, `load` switches
+  (Settings, Voice, *Talk over Spor*): `auto` uses an echo-cancel pair PipeWire already has, `load` switches
   PipeWire's WebRTC canceller on for the session and off at the end, `off` mutes as before; without a pair it mutes
-  as before. `openview doctor` says which. Over its voice a person must be 2.5 times as loud as the rest of its voice
+  as before. `spor doctor` says which. Over its voice a person must be 2.5 times as loud as the rest of its voice
   measured in the first half second, and its own words coming back are taken out of what was heard. Measured with
   synthetic voices and echo (`bench/fast_paths.py`): "Stop." said over it was heard 9 of 9 times (before: 0 of 3) and
   stopped the task 0.83 to 0.99 s (median) after the word ended; its echo alone stopped or cut off nothing in 9
   tries. Not measured in a real room yet.
 - Change gate: when the screen still moves at the end of the usual wait (a spinner, "Loading…", a progress bar),
-  OpenView waits up to 2.5 s more for it to hold still, and a model's "wait" that saw no change gets one more wait
+  Spor waits up to 2.5 s more for it to hold still, and a model's "wait" that saw no change gets one more wait
   without the model. On a scripted loading page: 36 model calls instead of 51, 3,144 observation tokens instead of 4,797.
 - The direct way: exact requests about files ("move report.pdf to Documents"), a folder ("how many files are in
   Pictures"), the clipboard ("make the clipboard upper case"), cells ("set B3 to 42", with a spreadsheet in front) and
-  labelled fields ("type Sam into the Name field") are done with OpenView's own tools and no model. A sentence with a
+  labelled fields ("type Sam into the Name field") are done with Spor's own tools and no model. A sentence with a
   second request ("make a folder Receipts in Documents and move the jpgs there") goes to the model whole. They pass the
   safety gate and get the task's snapshot like any step. Ten such requests: no model call instead of 27.
 - Finding things by look (Settings, Model; `--grounding auto|local|verify`): `local` never sends a picture to a cloud
   model only to point at something; `verify` also checks the model's clicks by position with the small model on this
   computer and refuses one that is more than 40 px (or 5% of the screen width) away.
-- `--background` (Linux; `openview run` and `openview mcp`): the task works in a desktop of its own, a second KWin
+- `--background` (Linux; `spor run` and `spor mcp`): the task works in a desktop of its own, a second KWin
   with no screen, while you keep the mouse and keyboard. The island shows a live picture of it (click to enlarge)
   and its questions. Tested in the walled test desktop: the page there got the click and the text, the visible window
   got nothing, and the pointer never moved.
 
-- `openview mcp`: OpenView as an MCP server for coding agents (Claude Code, Cursor, Codex, Kiro), with
+- `spor mcp`: Spor as an MCP server for coding agents (Claude Code, Cursor, Codex, Kiro), with
   `observe_screen`, `run_task`, `task_status`, `stop_task`, `execute_action`, `list_snapshots` and `rewind_task`.
   Risky steps wait for the user's yes on the island or the phone; no tool, text or key of a client can give it.
-  Every client step that may change files gets its own undo point. `openview mcp --print-config` prints the setup
+  Every client step that may change files gets its own undo point. `spor mcp --print-config` prints the setup
   lines; [SKILL.md](SKILL.md) describes the install and the safety boundaries.
 - The island has a text bar (⌨, or right-click: Type a task…): type and talk in the same session. Typed words never
   answer a question. An **Undo** button shows after a task that changed files.
@@ -237,11 +271,11 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
 - Mouse speed: deliberate, balanced or fast (Settings, General; `--mouse-speed`). Fast, the default, jumps as before.
 - The agent never presses the island's own answer keys (Meta+Shift+Enter / Backspace).
 
-- Finish line: before Post, Send or Submit, OpenView compares the page with the finished result the task asks for (every dictated text there once, no empty box in a thread or list, nothing twice, the right order). The model sees what still differs and cannot send until nothing does.
+- Finish line: before Post, Send or Submit, Spor compares the page with the finished result the task asks for (every dictated text there once, no empty box in a thread or list, nothing twice, the right order). The model sees what still differs and cannot send until nothing does.
 - `post_thread`: on X the model writes the whole thread once; plain code adds boxes, waits until each is there, types, reads every box back, removes empty leftover boxes and attaches the named file. Posting stays a separate step with its question.
 - A task is a conversation: a "no" turns down one step and the task goes on (four in a row end it); words said instead of yes or no answer the question and steer the task; words said as a task ends are not lost.
 - AI/ML API (aimlapi.com) is a known service.
-- Long memory in an Obsidian vault (`memory_vault` setting or `TANDEM_MEMORY_VAULT`): one Markdown note per task. `remember` saves what the model finds the moment it sees it, with the post's own web address (read from the link inside that post); `recall` reads it back. Notes of earlier tasks that share words with a new task are shown to the model as data. A file the model writes is checked against the saved links.
+- Long memory in an Obsidian vault (`memory_vault` setting or `SPOR_MEMORY_VAULT`): one Markdown note per task. `remember` saves what the model finds the moment it sees it, with the post's own web address (read from the link inside that post); `recall` reads it back. Notes of earlier tasks that share words with a new task are shown to the model as data. A file the model writes is checked against the saved links.
 - The island never grows wider than 640 px: a long Done text ends in "…" instead of running off the screen.
 - Clicking a post whose text mentions paying no longer counts as a purchase.
 - X's post box is found again (it sits 42 levels deep); a file to attach is typed into the file dialog directly.
@@ -251,10 +285,10 @@ Bugs found by reading the code and the logs, and fixed (22 December 2026; tests 
 - Chrome: signs the keyboard does not have (an em dash, é, ö) are typed by their code; Chrome used to drop them.
 - Short words that publish or pay ("Post all", "Send", "Pay now") now ask first whatever role the page gives them;
   X showed "Post all" as a paragraph and a half-written thread went out without a question.
-- When something the task names (a draft, a file, a window) cannot be found, OpenView asks you instead of searching on or guessing.
+- When something the task names (a draft, a file, a window) cannot be found, Spor asks you instead of searching on or guessing.
 - "Add post" and similar buttons that only add an empty part are no longer asked about; "Post all" still is.
 - Phone: a **PC** button to lock the computer, keep it awake and, on Linux, unlock a locked screen with a PIN
-  (`openview phone --unlock-pin`; off by default, five wrong PINs switch it off). Windows cannot be unlocked by any
+  (`spor phone --unlock-pin`; off by default, five wrong PINs switch it off). Windows cannot be unlocked by any
   app, so there it offers Lock now and Keep awake.
 - Live mode: the model watches the screen as video through Gemini Live (`--model live`).
 - One yes to a deletion now also covers the program's own "are you sure?" for it in the next steps (it asked twice).

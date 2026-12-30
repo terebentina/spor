@@ -8,9 +8,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fakes import TMP, FakeBackend, FakeBrain  # noqa: E402
 
-from tandem import files  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
-from tandem.rewind import Rewind, _index  # noqa: E402
+from spor import files  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
+from spor.rewind import Rewind, _index  # noqa: E402
 
 N = [0]
 
@@ -66,9 +66,6 @@ class UndoMovesTest(unittest.TestCase):
         (self.docs / "link").rename(self.pics / "to the report")
         self.rw.mark_end()
         said = self.undone()
-        if sys.platform == "win32" and "to the report" in in_trash():       # there a moved link is made anew, and the moved one is kept in the trash
-            files.trash_dir().joinpath("files", "to the report").unlink()
-            files.trash_dir().joinpath("info", "to the report.trashinfo").unlink()
         self.nothing_left()
         self.assertEqual((self.docs / "report.txt").stat().st_ino, ino)     # the very same file
         self.assertIn("moved final.txt back to report.txt", said)
@@ -93,12 +90,12 @@ class UndoMovesTest(unittest.TestCase):
         self.undone()
         self.assertEqual(len(in_trash()), len(self.trash[0]) + 1)
 
-    def test_what_openview_put_in_the_trash_comes_out_of_it(self):
+    def test_what_spor_put_in_the_trash_comes_out_of_it(self):
         for p in (self.docs / "report.txt", self.docs / "Trip"):
             self.rw.binned[str(p)] = files.trash(str(p))
         self.assertEqual(len(in_trash()), len(self.trash[0]) + 2)
         self.rw.mark_end()
-        said = self.undone(Rewind.load("s", self.store))                    # also after OpenView was closed (openview undo)
+        said = self.undone(Rewind.load("s", self.store))                    # also after Spor was closed (spor undo)
         self.nothing_left()
         self.assertIn("took Trip out of the trash again", said)
 

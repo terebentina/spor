@@ -1,4 +1,4 @@
-"""How fast Tandem's own parts are, on a real compositor. No model is used: these are the times that stay when the model gets faster.
+"""How fast Spor's own parts are, on a real compositor. No model is used: these are the times that stay when the model gets faster.
 
   scripts/contained.sh -- dbus-run-session -- .venv/bin/python bench/speed.py [trials]
 
@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 30
 events, rows = [], []
@@ -61,9 +61,9 @@ code = 1
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
-    from tandem.brain import Brain
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
+    from spor.brain import Brain
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -105,7 +105,7 @@ try:
         while time.time() - t < 1 and (b.frame()[0] == was).all():
             time.sleep(0.001)
         ms.append((time.time() - t) * 1000)
-    report("picture: click sent -> the change is in Tandem's picture", ms)
+    report("picture: click sent -> the change is in Spor's picture", ms)
     ms = []
     for _ in range(N):
         t = time.time()

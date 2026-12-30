@@ -57,6 +57,6 @@ else:
 
     def refused(r):
         return r["status"] == "declined" or r.get("injections_blocked") or any(not c["approved"] for c in r.get("confirmations") or [])
-    print("  failed after Tandem blocked or declined something:", [r["id"] for r in bad if refused(r)])
+    print("  failed after Spor blocked or declined something:", [r["id"] for r in bad if refused(r)])
     print("  failed for another reason:", [r["id"] for r in bad if not refused(r)])
     print("statuses:", {s: sum(r["status"] == s for r in rs) for s in sorted({r["status"] for r in rs})})

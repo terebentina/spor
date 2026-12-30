@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 sb = Sandbox("islandtype", 74, kind="wayland").start(fresh=True)
 ok = []
@@ -49,8 +49,8 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     os.environ["XDG_CONFIG_HOME"] = str(sb.home / ".config")
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
+    from spor.backends import wayland
+    from spor.overlay import Overlay
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start()
@@ -138,6 +138,17 @@ try:
     th.join(6)
     check("typed yes does not answer the question", res.get("ok") is None and not [g for g in got[n:] if g[0] == "typed"], f"{res} {got[n:]}")
 
+    # a step of an assistant program (spor mcp): a question, then the end of the step without a word about the state
+    ov.send(busy=True, state="idle", text="")
+    th = threading.Thread(target=lambda: ov.confirm("Draws in a page. Should I?", 10, also=lambda: res.get("yes")))
+    th.start()
+    wait_for(lambda: ov.layout.get("yes"), 3)
+    res["yes"] = True
+    th.join(6)
+    check("after the yes it is at work", wait_for(lambda: ov.layout.get("state") == "thinking", 3), ov.layout.get("state"))
+    ov.send(busy=False)
+    check("and it rests when the step is over", wait_for(lambda: ov.layout.get("state") == "idle", 3), ov.layout.get("state"))
+
     ov.send(busy=False, can_undo=True)
     ub = wait_for(lambda: ov.layout.get("undo"), 3)
     time.sleep(0.6)
@@ -145,7 +156,7 @@ try:
     check("the Undo button shows after a task that changed files", bool(ub), ov.layout)
     if ub:
         b.click(bx[0] + ub[0] + ub[2] // 2, bx[1] + ub[1] + ub[3] // 2)
-        check("and a click on it reaches OpenView", wait_for(lambda: ("undo",) in got, 3), got)
+        check("and a click on it reaches Spor", wait_for(lambda: ("undo",) in got, 3), got)
     ov.send(can_undo=False)
     check("it goes away when there is nothing to undo", wait_for(lambda: not ov.layout.get("undo"), 3), ov.layout.get("undo"))
     ov.close()

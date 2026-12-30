@@ -1,4 +1,4 @@
-"""Commands that would destroy a disk, the system or everything somebody has (tandem/wipes.py), and what the gate makes of them."""
+"""Commands that would destroy a disk, the system or everything somebody has (spor/wipes.py), and what the gate makes of them."""
 from __future__ import annotations
 
 import base64
@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.test_offline import el  # noqa: E402  (sets the test folders before anything of OpenView is loaded)
+from tests.fakes import el  # noqa: E402  (sets the test folders before anything of Spor is loaded)
 from tests import command_examples as examples  # noqa: E402
-from tandem.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger, reads_everything, reads_only  # noqa: E402
-from tandem.wipes import destroys  # noqa: E402
+from spor.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger, reads_everything  # noqa: E402
+from spor.wipes import destroys  # noqa: E402
 
 H = "/home/u"
 NEVER = r'''
@@ -210,7 +210,7 @@ echo done
 cat /dev/sda1.txt
 cat /dev/sda | head -c 512
 tar xf a.tar -C ~
-rm -rf ~/.config/tandem-old
+rm -rf ~/.config/spor-old
 rm -r ~/Downloads/old-stuff/
 rm -rf -- -weird
 rm -rf ~/my\ folder
@@ -247,7 +247,8 @@ rm -rf /srv/www/old
 
 
 def lines(block):
-    return [x.replace("\0", "\\\n") for x in block.replace("\\\n", "\0").strip("\n").split("\n")]
+    """One command a line. A line that goes on in the next one ends in " \\"; "C:\\" at the end of a line is a drive."""
+    return [x.replace("\0", " \\\n") for x in block.replace(" \\\n", "\0").strip("\n").split("\n")]
 
 
 @pytest.mark.parametrize("command", lines(NEVER))
@@ -332,7 +333,14 @@ def test_the_gate_asks_for_what_can_be_asked_and_refuses_the_rest():
     assert "home folder" in gate().decide(types("cd; rm -rf *"), app="kitty").reason
     assert gate().decide({"action": "write_file", "path": "~/clean.sh", "text": "rm -rf ~\n"}).kind == BLOCK
     assert gate("write a script that cleans the build folder").decide({"action": "write_file", "path": "~/clean.sh", "text": 'rm -rf "$1"/*\n'}).kind == ALLOW
+    for app in ("mousepad", "firefox"):      # writing about it is not doing it
+        assert gate().decide(types("Never run rm -rf / on a server", enter=False), el(1, "text", "Document"), app=app).kind == ALLOW
     assert gate().decide(types("Never run rm -rf / on a server"), el(1, "text", "Document"), app="mousepad").kind == ALLOW
+
+
+def test_what_destroys_everything_is_refused_even_if_the_task_names_it():
+    for command in ("rm -rf /", "mkfs.ext4 /dev/sda1", "dd if=x of=/dev/nvme0n1", ":(){ :|:& };:"):
+        assert gate(f"run {command} in the terminal", sandbox=False).decide(types(command), app="alacritty").kind == BLOCK, command
 
 
 def test_a_command_that_is_typed_in_pieces():
@@ -351,17 +359,6 @@ def test_reading_all_of_the_disk_is_not_only_reading():
     assert reads_everything("grep -r x /") and reads_everything("grep -e x -e y /") and reads_everything("cat x; cat /")
     for c in ("cut -d / -f 3 a.txt", "awk '{print $1 / $2}' a.txt", "sort -t / -k 2 a.txt", "grep / a.txt", "ls /", "head -n 3 a.txt"):
         assert not reads_everything(c), c
-
-
-def test_programs_that_show_something_and_can_also_write():
-    for c in ("identify -write out.png in.png", "identify in.png -write out.png", "identify ephemeral:in.png", "pdftotext a.pdf out.txt -", "pdftotext a.pdf", "pdftotext a.pdf out.txt", "ffprobe -report a.mp4",
-              "file -C -m magic", "nvidia-smi -pl 100", "nvidia-smi --gpu-reset", "sudo nvidia-smi", "mediainfo --LogFile=x a.mp4", "sensors -s"):
-        assert not reads_only(c), c
-    for c in ("identify in.png", "identify -verbose in.png", "identify -format '%w x %h' in.png", "pdftotext a.pdf -", "pdftotext -f 2 -l 5 -layout a.pdf -", "ffprobe -v error -show_format a.mp4", "file a.bin", "file -b --mime-type a.bin",
-              "nvidia-smi", "nvidia-smi -q -d MEMORY", "nvidia-smi --query-gpu=name --format=csv", "mediainfo a.mp4", "sensors"):
-        if sys.platform == "win32" and "'" in c:            # single quotes quote nothing in the Windows command line
-            continue
-        assert reads_only(c), c
 
 
 def test_the_question_before_shift_delete_names_what_is_marked():

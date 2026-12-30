@@ -4,9 +4,9 @@ import { KokoroTTS } from "kokoro-js";
 import { writeFileSync } from "node:fs";
 import readline from "node:readline";
 
-const voice = process.env.TANDEM_VOICE || "af_heart";
+const voice = process.env.SPOR_VOICE || "af_heart";
 const t0 = performance.now();
-const tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: process.env.TANDEM_TTS_DTYPE || "fp32", device: "cpu" });
+const tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: process.env.SPOR_TTS_DTYPE || "fp32", device: "cpu" });
 console.log(JSON.stringify({ ready: true, load_s: +((performance.now() - t0) / 1000).toFixed(2), voice }));
 
 function wav(x, sr) {

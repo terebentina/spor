@@ -1,11 +1,11 @@
 """A real model plays bench/moving_test.html in the private desktop: it looks at the page, finds the lamp that is named at the
 top and clicks its button, which moves. Nothing on that page is listed for programs, so every click goes by position. The page counts.
 
-    TANDEM_SERVICE=name scripts/contained.sh --config ~/.config -- .venv/bin/python bench/moving_model.py firefox --seed 1 --out FILE.json
-    --old      a click goes to the place the model named, as before tandem/follow.py
+    SPOR_SERVICE=name scripts/contained.sh --config ~/.config -- .venv/bin/python bench/moving_model.py firefox --seed 1 --out FILE.json
+    --old      a click goes to the place the model named, as before spor/follow.py
     --speeds   0 for buttons that stand still: how well the model points
 
-Needs a saved service whose model sees pictures (openview key)."""
+Needs a saved service whose model sees pictures (spor key)."""
 import argparse
 import http.server
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 GOAL = "Press Start, then play all 12 rounds on this page: click Buy on the lamp that is named at the top."
 said, over = [], threading.Event()
@@ -51,7 +51,7 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--speeds", default="60,120,240,480")
     p.add_argument("--old", action="store_true")
-    p.add_argument("--model", default="deepseek", help="as in openview start --model; the saved service decides which model it is")
+    p.add_argument("--model", default="deepseek", help="as in spor start --model; the saved service decides which model it is")
     p.add_argument("--minutes", type=float, default=6)
     p.add_argument("--out")
     o = p.parse_args()
@@ -59,9 +59,9 @@ def main():
     try:
         os.environ.update(sb.a11y_env())
         os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-        from tandem.agent import Agent, Options
-        from tandem.backends import wayland
-        from tandem.cloud import make_brain
+        from spor.agent import Agent, Options
+        from spor.backends import wayland
+        from spor.cloud import make_brain
         wayland.STATE_DIR = sb.dir / "state"
         wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
         b = wayland.WaylandDesktop().start()
@@ -74,7 +74,7 @@ def main():
         while time.time() - t0 < 40 and not any(e.name == "Start" for e in b.snapshot()):
             time.sleep(0.5)
         a = Agent(b, make_brain(o.model), home=str(sb.home), launcher=sb.launch, sandbox=True, on_confirm=lambda *k: True,       # nothing is bought: it is our own page
-                  options=Options(max_steps=80, done_check=False, record_frames=bool(os.environ.get("TANDEM_FRAMES"))))
+                  options=Options(max_steps=80, done_check=False, record_frames=bool(os.environ.get("SPOR_FRAMES"))))
         if o.old:
             a._still_there = lambda x, y, *k, **q: (x, y)
             a._astray = lambda *k: ""

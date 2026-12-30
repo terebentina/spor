@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ok = []
@@ -23,9 +23,9 @@ sb = Sandbox("gr", 73, kind="wayland").start(fresh=True)
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem import vision
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
+    from spor import vision
+    from spor.backends import wayland
+    from spor.overlay import Overlay
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()

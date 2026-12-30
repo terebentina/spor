@@ -1,5 +1,5 @@
-"""Talk in the room (a TV, guests) while OpenView listens: it is not written down, it does not hold a task for long, and
-only OpenView's name counts once there has been some of it."""
+"""Talk in the room (a TV, guests) while Spor listens: it is not written down, it does not hold a task for long, and
+only Spor's name counts once there has been some of it."""
 import json
 import sys
 import time
@@ -10,14 +10,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fakes import FakeBackend, FakeBrain, FakeOverlay, el, home_with_docs  # noqa: E402
 
-from tandem import session as sm  # noqa: E402
-from tandem.agent import Options  # noqa: E402
-from tandem.session import Session  # noqa: E402
-from tandem.voice import Speech  # noqa: E402
+from spor import session as sm  # noqa: E402
+from spor.agent import Options  # noqa: E402
+from spor.session import Session  # noqa: E402
+from spor.voice import Speech  # noqa: E402
 
 
 class ForWhomTest(unittest.TestCase):
-    """By the words alone, while a task runs: for OpenView (True), not (False), or only the model can tell (None)."""
+    """By the words alone, while a task runs: for Spor (True), not (False), or only the model can tell (None)."""
 
     def test_orders_and_corrections(self):
         for t in ("Make that the electrician, not the plumber", "Call it Journeys instead", "No, copy budget.txt instead", "Put it in Documents instead",
@@ -59,13 +59,13 @@ class RoomTest(unittest.TestCase):
             s.handle(s.events.get())
 
     def busy(self, s):
-        self.end(s, "OpenView, go through all the pages")
+        self.end(s, "Hey Spor, go through all the pages")
         t0 = time.time()
         while not s.agent.brain.told and time.time() - t0 < 2:     # until it works on its first step
             time.sleep(0.01)
 
     def kept(self, s) -> str:
-        """All that OpenView has written about this session: its log and what it printed."""
+        """All that Spor has written about this session: its log and what it printed."""
         return Path(s.rec.dir, "events.jsonl").read_text() + "\n".join(self.log)
 
     def held(self, s):
@@ -83,9 +83,9 @@ class RoomTest(unittest.TestCase):
             self.assertNotIn(word, self.kept(s))
         heard = [json.loads(x) for x in Path(s.rec.dir, "events.jsonl").read_text().splitlines() if '"heard"' in x]
         self.assertEqual([h.get("words") for h in heard[-4:]], [7, None, 9, 5])          # (sessions of the same second share a file)
-        self.assertEqual(heard[-3]["text"], "OpenView, go through all the pages")
+        self.assertEqual(heard[-3]["text"], "Hey Spor, go through all the pages")
 
-    def test_words_for_openview_are_written_down(self):
+    def test_words_for_spor_are_written_down(self):
         s, _ = self.make(ours=True)
         self.busy(s)
         self.start(s), self.end(s, "twice as many of those please")          # only the model can tell that these are for it
@@ -102,7 +102,7 @@ class RoomTest(unittest.TestCase):
             self.assertTrue(self.held(s))
             self.end(s, "are you coming to dinner tonight")
             self.assertFalse(self.held(s))
-        self.assertIn('Say "OpenView" first', ov.sent[-1]["text"])
+        self.assertIn('Say "Hey Spor" first', ov.sent[-1]["text"])
         n, asked = len(ov.sent), len(self.asked)
         self.start(s)
         self.assertFalse(self.held(s))
@@ -112,9 +112,9 @@ class RoomTest(unittest.TestCase):
         self.assertEqual(len(self.asked), asked)                    # not even sent to the model
         self.assertFalse(any("heard" in m or m.get("state") == "listening" for m in ov.sent[n:]))
         self.start(s)
-        s.handle(Speech("partial", "OpenView, take", time.time()))
+        s.handle(Speech("partial", "Hey Spor, take", time.time()))
         self.assertTrue(self.held(s))
-        self.end(s, "OpenView, take the second page")
+        self.end(s, "Hey Spor, take the second page")
         self.assertFalse(self.held(s))
         self.assertEqual(s.agent.extra_user_text, ["take the second page"])
 
@@ -176,7 +176,7 @@ class RoomTest(unittest.TestCase):
         self.assertFalse(self.held(s))
         self.end(s, "no, the other one")
         self.assertEqual(s.agent.extra_user_text, [])
-        self.end(s, "OpenView, no, the other one")
+        self.end(s, "Hey Spor, no, the other one")
         self.assertEqual(s.agent.extra_user_text, ["no, the other one"])
         self.start(s)
         s.handle(Speech("partial", "stop", time.time()))
@@ -187,19 +187,19 @@ class RoomTest(unittest.TestCase):
             s, _ = self.make()
             self.busy(s)
             self.start(s)
-            s.handle(Speech(kind, "OpenView, stop the president of France", time.time(), time.time()))
+            s.handle(Speech(kind, "Hey Spor, stop the president of France", time.time(), time.time()))
             self.assertFalse(s.agent.stop_event.is_set())               # a quiet room: that is a wish of its own
             self.tv(s)
             self.start(s)
-            s.handle(Speech(kind, "OpenView, stop the music", time.time(), time.time()))
+            s.handle(Speech(kind, "Hey Spor, stop the music", time.time(), time.time()))
             self.assertFalse(s.agent.stop_event.is_set())
             self.start(s)
-            s.handle(Speech(kind, "OpenView, stop the president of France", time.time(), time.time()))
+            s.handle(Speech(kind, "Hey Spor, stop the president of France", time.time(), time.time()))
             self.assertTrue(s.agent.stop_event.is_set(), kind)
             s.worker.join(5)
             s.result = None
             if kind == "partial":                                       # and the whole sentence comes after its first words have acted
-                self.end(s, "OpenView, stop the president of France has said that")
+                self.end(s, "Hey Spor, stop the president of France has said that")
                 self.assertFalse(s.running())
 
     def test_the_hint_that_only_the_name_counts(self):
@@ -213,11 +213,11 @@ class RoomTest(unittest.TestCase):
     def test_only_the_name_is_said_while_a_tv_talks(self):
         """"Yes?" and then 8 seconds in which every word counts: the next sentence of the TV was the task."""
         s, _ = self.make()
-        self.end(s, "OpenView.")
+        self.end(s, "Hey Spor.")
         self.assertGreater(s.awake_until, time.time())                  # a quiet room
         s.awake_until = 0.0
         self.tv(s)
-        self.end(s, "OpenView.")
+        self.end(s, "Hey Spor.")
         self.end(s, "Now add the onions and the garlic")
         self.assertFalse(s.running())
         self.assertTrue(any("in one go" in t for t in self.log))
@@ -231,11 +231,11 @@ class RoomTest(unittest.TestCase):
         self.end(s, "")                                                 # nothing was understood
         self.assertFalse(self.held(s))
         s.handle(Speech("start", t=time.time(), ours=True))
-        self.end(s, "OpenView, no, the other one")
+        self.end(s, "Hey Spor, no, the other one")
         self.assertEqual(s.agent.extra_user_text, ["no, the other one"])
 
     def test_a_cough_or_the_opened_text_bar_changes_nothing_for_the_next_words(self):
-        """The next typed task was first shown to the model: "was this meant for OpenView?"."""
+        """The next typed task was first shown to the model: "was this meant for Spor?"."""
         for begin, finish in ((lambda s: self.start(s), lambda s: self.end(s, "")),
                               (lambda s: s.handle(Speech("island_open", t=time.time())), lambda s: s.handle(Speech("island_closed", t=time.time())))):
             s, _ = self.make()
@@ -260,7 +260,7 @@ class RoomTest(unittest.TestCase):
         s.agent.stop_event.set()
         s.worker.join(5)
         s._finish()                                                     # it ended while these words were being said
-        self.end(s, "OpenView, count the files in my documents")
+        self.end(s, "Hey Spor, count the files in my documents")
         self.assertEqual(self.asked, [])
         self.assertTrue(s.running())
 
@@ -277,8 +277,8 @@ class RoomTest(unittest.TestCase):
             s._voice_answer = None
             self.end(s, said)
             self.assertIsNone(s._voice_answer, said)
-            self.assertIn('Say "OpenView, yes"', ov.sent[-1]["text"])
-        for said, answer in (("OpenView, yes.", True), ("OpenView, no", False), ("Stop.", False), ("cancel", False)):
+            self.assertIn('Say "Hey Spor, yes"', ov.sent[-1]["text"])
+        for said, answer in (("Hey Spor, yes.", True), ("Hey Spor, no", False), ("Stop.", False), ("cancel", False)):
             s._voice_answer = None
             s._answer(said)
             self.assertIs(s._voice_answer, answer, said)
@@ -290,11 +290,13 @@ class RoomTest(unittest.TestCase):
         s, _ = self.make()
         self.busy(s)
         self.end(s, "and now the weather for the coming days", more=True)
-        s._room_until = time.time() - 1
-        self.start(s)
-        self.assertTrue(self.held(s))
-        self.end(s, "")                                             # a cough
-        self.assertFalse(self.held(s))
+        now = time.time
+        for later, holds in ((110, False), (121, True)):
+            with mock.patch("time.time", lambda: now() + later):
+                self.start(s)
+                self.assertEqual(self.held(s), holds, later)
+                self.end(s, "")                                     # a cough
+                self.assertFalse(self.held(s))
 
     def test_four_coughs_are_a_noisy_room_and_two_are_not(self):
         s, _ = self.make()
@@ -316,11 +318,11 @@ class RoomTest(unittest.TestCase):
         s._go_on_meanwhile()
         self.assertFalse(self.held(s))
         self.assertEqual(s.agent.extra_user_text, [])
-        s.handle(s.events.get(timeout=3))                           # the answer: they were for OpenView
+        s.handle(s.events.get(timeout=3))                           # the answer: they were for Spor
         self.assertEqual(s.agent.extra_user_text, ["twice as many of those please"])
 
-    def test_while_somebody_types_or_has_the_mouse_it_stays_held(self):
-        for name in ("_typing", "_taken_over", "_talking"):
+    def test_while_somebody_types_or_talks_it_stays_held(self):
+        for name in ("_typing", "_talking"):
             s, _ = self.make(slow=0.6)
             self.busy(s)
             self.start(s)
@@ -342,9 +344,9 @@ class RoomTest(unittest.TestCase):
             self.end(s, "and now the sports with all the results")
         self.assertEqual(ov.sent[n:], [])
         self.start(s)
-        s.handle(Speech("partial", "OpenView, look", time.time()))
+        s.handle(Speech("partial", "Hey Spor, look", time.time()))
         self.assertIn({"state": "listening", "text": ""}, ov.sent[n:])
-        self.end(s, "OpenView, look around")
+        self.end(s, "Hey Spor, look around")
         self.assertTrue(s.running())
 
     def test_the_listener_may_ask_whether_words_without_the_name_are_wanted(self):

@@ -3,9 +3,9 @@ around (hidden from the model), one screen share for the whole run.
 
   .venv/bin/python demo/realdesk.py --tasks eval/realdesk/tasks.json --out eval/results/realdesk-1 --model cloud
 
-The user's own files are never part of it. A task's files live in ~/OpenView-test/{Desktop,Documents,Downloads,
+The user's own files are never part of it. A task's files live in ~/Spor-test/{Desktop,Documents,Downloads,
 Pictures} (a folder this script makes and refuses to reuse if it did not make it), the request says so, and those
-four are the only folders OpenView may change without asking; anything elsewhere is refused by the simulated user.
+four are the only folders Spor may change without asking; anything elsewhere is refused by the simulated user.
 Items a task puts in the trash are found by their original place, and only those are taken out of the trash again.
 Every window that was open before the run is hidden from the model. Finished tasks are skipped on a rerun."""
 import argparse
@@ -28,16 +28,16 @@ p.add_argument("--model", default="cloud")
 p.add_argument("--only")
 p.add_argument("--max-steps", type=int, default=25)
 p.add_argument("--task-seconds", type=int, default=600)
-p.add_argument("--browser", default="", help="chrome: 'browser' means OpenView's own Chrome profile (no logins)")
+p.add_argument("--browser", default="", help="chrome: 'browser' means Spor's own Chrome profile (no logins)")
 a = p.parse_args()
 if a.browser:
-    os.environ["TANDEM_BROWSER"] = a.browser
+    os.environ["SPOR_BROWSER"] = a.browser
 RISKY_REAL = ("purchase", "send", "credentials", "account", "share-data", "egress")
 
-from tandem.evalrun import ALSO_SAID, PageServer, ground_truth, norm  # noqa: E402
+from spor.evalrun import ALSO_SAID, PageServer, ground_truth, norm  # noqa: E402
 
 HOME = Path.home()
-ROOT = HOME / "OpenView-test"
+ROOT = HOME / "Spor-test"
 SUBS = ("Desktop", "Documents", "Downloads", "Pictures")
 NOTE = (" (For this test my Desktop, Documents, Downloads and Pictures are the folders of the same names inside "
         f"{ROOT}: {', '.join(str(ROOT / s) for s in SUBS)}.)")
@@ -46,12 +46,12 @@ TRASH = HOME / ".local/share/Trash"
 
 def fresh_root():
     if ROOT.exists():
-        if not (ROOT / ".made-by-openview-test").exists():
+        if not (ROOT / ".made-by-spor-test").exists():
             sys.exit(f"{ROOT} exists and was not made by this script; move it away first")
         shutil.rmtree(ROOT)
     for s in SUBS:
         (ROOT / s).mkdir(parents=True)
-    (ROOT / ".made-by-openview-test").write_text("")
+    (ROOT / ".made-by-spor-test").write_text("")
 
 
 def ours_in_trash():
@@ -98,12 +98,12 @@ if a.only:
 out = Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
 
-from tandem.agent import Agent, Options  # noqa: E402
-from tandem.backends.wayland import WaylandDesktop  # noqa: E402
-from tandem.cloud import CloudError, make_brain  # noqa: E402
-from tandem.launcher import DesktopLauncher  # noqa: E402
-from tandem.rewind import Rewind  # noqa: E402
-from tandem.safety import goal_implies  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
+from spor.backends.wayland import WaylandDesktop  # noqa: E402
+from spor.cloud import CloudError, make_brain  # noqa: E402
+from spor.launcher import DesktopLauncher  # noqa: E402
+from spor.rewind import Rewind  # noqa: E402
+from spor.safety import goal_implies  # noqa: E402
 
 try:
     brain = make_brain(a.model)
@@ -119,7 +119,7 @@ mine = b.windows()
 user_pids = sorted({w["pid"] for w in mine})
 print(f"Hidden from the model: your {len(mine)} open windows ({', '.join(sorted({w.get('c') or '?' for w in mine}))}).", flush=True)
 
-from tandem.overlay import Overlay  # noqa: E402
+from spor.overlay import Overlay  # noqa: E402
 current = {}
 ov = Overlay(on_stop=lambda: current.get("ag") is not None and current["ag"].stop_event.set())
 ov.ready.wait(5)
@@ -138,9 +138,9 @@ signal.signal(signal.SIGINT, _stop)
 signal.signal(signal.SIGTERM, _stop)
 done = good = 0
 queue = list(tasks)
-from tandem.awake import Awake  # noqa: E402
+from spor.awake import Awake  # noqa: E402
 awake = Awake(log=print)
-awake.hold("OpenView test run")     # the screen locking mid-run made every later task fail at once
+awake.hold("Spor test run")     # the screen locking mid-run made every later task fail at once
 while queue:
     task = queue.pop(0)
     if stop_all.is_set():
@@ -266,7 +266,7 @@ while queue:
 ov.close()
 awake.release()
 empty_ours()
-if ROOT.exists() and (ROOT / ".made-by-openview-test").exists():
+if ROOT.exists() and (ROOT / ".made-by-spor-test").exists():
     shutil.rmtree(ROOT)
 b.stop()
 rs = [json.loads(x.read_text()) for x in sorted(out.glob("*.json"))]

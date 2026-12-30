@@ -1,4 +1,4 @@
-"""tandem/wire.py against a stand-in service on this computer: lines that stay open, requests that are begun ahead, and everything
+"""spor/wire.py against a stand-in service on this computer: lines that stay open, requests that are begun ahead, and everything
 that may go wrong with both. No real service is asked."""
 import contextlib
 import http.server
@@ -17,7 +17,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tandem import wire  # noqa: E402
+import own_folders  # noqa: E402, F401
+from spor import wire  # noqa: E402
 
 through_a_proxy = wire.through_a_proxy          # the real one: the tests below look away from this computer's own proxy
 
@@ -279,11 +280,12 @@ class WireTest(unittest.TestCase):
         self.assertEqual(s.lines, 1)                      # a "no" does not cost the line
 
     def test_the_key_does_not_follow_a_redirect(self):
-        s = self.service(on=lambda n, body: (302, {}))
-        w = self.wire(s)
-        with self.assertRaises(urllib.error.HTTPError) as e:
-            self.ask(w)
-        self.assertEqual(e.exception.code, 302)
+        for proxy in (False, True):                       # a line of our own, and Python's way through a proxy
+            with self.subTest(proxy=proxy), mock.patch.object(wire, "through_a_proxy", lambda *a: proxy):
+                w = self.wire(self.service(on=lambda n, body: (302, {})))
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    self.ask(w)
+                self.assertEqual(e.exception.code, 302)
 
     def test_no_service_there(self):
         w = wire.Wire("http://127.0.0.1:9/v1", {})
@@ -483,19 +485,7 @@ class WireTest(unittest.TestCase):
         self.ask(w)
         self.assertEqual((s.lines, w.counts["kept"]), (2, 1))
 
-    def test_a_wait_before_the_next_try_ends_with_the_question(self):
-        q, t = wire.Question(), time.monotonic()
-        threading.Timer(0.1, q.drop).start()
-        with q, self.assertRaises(wire.Dropped):
-            wire.pause(30)
-        self.assertLess(time.monotonic() - t, 5)
-        wire.pause(0)                                      # a question that nobody can drop just waits
-
     # ---------- letters, and networks with a proxy ----------
-    def test_letters_go_out_as_they_are(self):
-        self.assertEqual(wire.packed({"a": "Привет, دنیا"}), '{"a": "Привет, دنیا"}'.encode())
-        self.assertEqual(wire.packed({"a": b"Caf\xe9.txt".decode("utf-8", "surrogateescape")}), b'{"a": "Caf?.txt"}')     # a file name that is not UTF-8
-
     def test_what_breaks_off_behind_a_proxy_is_an_error_of_the_network(self):
         """It was IncompleteRead, which nobody expected, and one answer that broke off ended the task."""
         for head in (b"200 OK", b"429 Too Many Requests"):

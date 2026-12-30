@@ -1,4 +1,4 @@
-"""A Tetris game drawn into pixels like a web page, for testing tandem.reflex without a desktop.
+"""A Tetris game drawn into pixels like a web page, for testing spor.reflex without a desktop.
 
 It acts like a backend: frame() gives the picture, key() plays. Gravity, line clears, a ghost piece, a preview
 of the next piece and some page clutter around the well are there on purpose: the player must ignore them."""

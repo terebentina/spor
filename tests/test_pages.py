@@ -1,4 +1,4 @@
-"""Several web pages read in one step (tandem/pages.py) with a pretend browser: tabs that load in their own time.
+"""Several web pages read in one step (spor/pages.py) with a pretend browser: tabs that load in their own time.
 Real pages in real browsers: tests/read_pages.py. How a page becomes text: tests/test_pagetext.py."""
 from __future__ import annotations
 
@@ -12,19 +12,14 @@ from types import SimpleNamespace as NS
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.test_offline import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (sets the test folders before anything of OpenView is loaded)
-from tandem import brain as brains  # noqa: E402
-from tandem import pages  # noqa: E402
-from tandem.agent import Agent, Options, describe_action  # noqa: E402
-from tandem.pages import same_page, why_not  # noqa: E402
-from tandem.safety import ALLOW, CONFIRM, Gate, Ledger  # noqa: E402
+from tests.fakes import TMP, FakeBackend, FakeBrain, Strong, el  # noqa: E402  (sets the test folders before anything of Spor is loaded)
+from spor import brain as brains  # noqa: E402
+from spor import pages  # noqa: E402
+from spor.agent import Agent, Options, describe_action  # noqa: E402
+from spor.pages import same_page, why_not  # noqa: E402
+from spor.safety import ALLOW, CONFIRM, Gate, Ledger  # noqa: E402
 
-LINUX = unittest.skipIf(sys.platform == "win32", "reading several pages at once is made for Linux")
 A, B, C, D = (f"https://shop.example/{x}" for x in "abcd")
-
-
-class Strong(FakeBrain):
-    series = True
 
 
 class Page:
@@ -107,7 +102,7 @@ class Browser(FakeBackend):
 
 
 def read(doc, seconds=3.0, stop=None, room=60_000):
-    from tandem import pagetext
+    from spor import pagetext
     p, age = doc.page, time.time() - doc.w.born
     if doc.w.tabs[doc.k] != doc.url:              # the tab shows another page by now: this one is gone
         return pagetext.Found("", {}, True, "", "", 0)
@@ -132,7 +127,7 @@ class Fakes:
             b.shut(b.front)
             return True
         self.parts = [mock.patch.object(pages.a11y, "link_url", lambda e: b.urls.get(e.id, "")), mock.patch.object(pages.a11y, "links_in", lambda e, n=80: []), mock.patch.object(pages.a11y, "is_busy", lambda d: False),
-                      mock.patch.object(pages.a11y, "do_action", press), mock.patch("tandem.pagetext.read", read)]
+                      mock.patch.object(pages.a11y, "do_action", press), mock.patch("spor.pagetext.read", read)]
 
     def __enter__(self): [p.start() for p in self.parts]
     def __exit__(self, *x): [p.stop() for p in self.parts]
@@ -156,10 +151,13 @@ def said(r, n=0):
 class RulesTest(unittest.TestCase):
     def test_links_that_do_something_are_not_opened_to_read(self):
         for words, url in (("Log out", A), ("Sign out", A), ("Delete", A), ("Add to cart", A), ("Unsubscribe", A), ("More", "https://x.example/account/logout"), ("Yes", "https://x.example/cart/add?id=3"), ("", "https://x.example/unsubscribe?u=1"),
-                           ("▲", "https://news.example/vote?id=4&how=up"), ("Mark all as read", A), ("Report", "https://x.example/files/report.zip"), ("Photo", "https://x.example/a/photo.JPG")):
+                           ("▲", "https://news.example/vote?id=4&how=up"), ("Mark all as read", A), ("Report", "https://x.example/files/report.zip"), ("Photo", "https://x.example/a/photo.JPG"),
+                           *(("See more", "https://a.com/" + x) for x in ("unsubscribe.php?u=1", "logout.php", "delete.php?id=3", "cart.php?action=add", "posts/3/delete", "?add-to-cart=12", "cart?remove_item=9",
+                                                                          "x.asp?op=order&id=1", "index.php?do=logout"))):
             self.assertNotEqual(why_not(words, url), "", (words, url))
         for words, url in (("Remove stains from silk", A), ("How to log out of every device at once", "https://help.example/articles/22"), ("Kettle A", A), ("Delete key, the history", "https://x.example/wiki/Delete_key"), ("", "https://x.example/removed-items-policy"),
-                           ("v1.2", "https://x.example/releases/v1.2"), ("The follow-up", "https://x.example/followers-of-the-tower"), ("Paper", "https://x.example/paper.pdf"), ("a.html", "https://x.example/a.html")):
+                           ("v1.2", "https://x.example/releases/v1.2"), ("The follow-up", "https://x.example/followers-of-the-tower"), ("Paper", "https://x.example/paper.pdf"), ("a.html", "https://x.example/a.html"),
+                           *(("See more", "https://a.com/" + x) for x in ("wiki/Main?action=edit", "search?address=Main+Street", "remove-stains-from-silk", "news.php?id=4", "orders?mode=list", "addons", "?additional=1"))):
             self.assertEqual(why_not(words, url), "", (words, url))
 
     def test_the_same_page(self):
@@ -168,7 +166,7 @@ class RulesTest(unittest.TestCase):
         self.assertFalse(same_page("https://x.example/a?p=1", "https://x.example/a?p=2"))
         self.assertFalse(same_page("", ""))
 
-    def test_a_file_or_an_address_that_only_a_page_named_is_asked_about(self):
+    def test_a_file_that_only_a_page_named_is_asked_about(self):
         g = Gate(Ledger("What do these pages say?"), "/home/me", allowed_roots=["/home/me"])
         ask = lambda f: g.decide({"action": "read_files", "files": [f]}).kind      # noqa: E731
         self.assertEqual(ask("~/Documents/salaries.txt"), ALLOW)
@@ -183,13 +181,12 @@ class RulesTest(unittest.TestCase):
             self.assertEqual("read_pages" in brains.system_for(br), there)
             self.assertEqual("read_pages" in str(brains.schema_for(br)), there)
         self.assertEqual(brains.tidy({"action": "read_pages", "ids": ["4", 5, "x"]})["ids"][:2], [4, 5])
-        self.assertIn("web page", describe_action({"action": "read_pages", "pages": [[A, "Kettle A"], [B, ""]]}, None).replace("pages", "page") + " web page")
+        self.assertEqual(describe_action({"action": "read_pages", "pages": [[A, "Kettle A"], [B, ""]]}, None), "read Kettle A, shop.example/b")
 
 
-@LINUX
 class SpotTest(unittest.TestCase):
     def found(self, text="Kettle A costs 40 dollars.", **how):
-        from tandem.pagetext import Found
+        from spor.pagetext import Found
         return Found(text, {}, True, "", "", len(text), **how)
 
     def spot(self, still, behind=0.0):
@@ -208,10 +205,15 @@ class SpotTest(unittest.TestCase):
             self.assertTrue(self.spot(1.0).ready(self.found(), 2))
             self.assertFalse(self.spot(1.0, behind=1.0).ready(self.found(), 2))        # a page that goes on by itself after half a second needs more than one there
             self.assertTrue(self.spot(1.7, behind=1.7).ready(self.found(), 2))
-            self.assertFalse(self.spot(1.7).ready(self.found("Just a moment, you are being redirected"), 2) and False)
+
+    def test_a_page_that_says_it_is_loading_gets_more_time(self):
+        with mock.patch.object(pages.a11y, "is_busy", lambda d: False):
+            for text, there in (("Kettle A costs 40 dollars, and nothing else", True), ("Just a moment, you are being redirected", False)):
+                s = self.spot(1.7)
+                s.size = len(text)
+                self.assertEqual(s.ready(self.found(text), 2), there, text)
 
 
-@unittest.skipIf(sys.platform == "win32", "several pages at once are read on Linux only")
 class StepTest(unittest.TestCase):
     def test_all_of_them_in_one_step(self):
         a, b, br, r = go([{"action": "read_pages", "ids": [1, 2, 3]}])
@@ -421,8 +423,6 @@ class StepTest(unittest.TestCase):
     def test_where_it_is_not_offered(self):
         a, b, br, r = go([])
         self.assertTrue(br.opens_pages)
-        with mock.patch.object(pages.osp, "WINDOWS", True):
-            self.assertFalse(a._opens_pages())
         a.o.dry_run = True
         self.assertFalse(a._opens_pages())
         a.o.dry_run, a.launcher = False, None
@@ -432,7 +432,7 @@ class StepTest(unittest.TestCase):
 
     def test_a_link_from_firefox_is_asked_for_until_it_is_told(self):
         """Firefox answers the first question for an address with nothing. Links saved with remember had none until 22 December 2026."""
-        from tandem import a11y_linux as ax
+        from spor import a11y_linux as ax
         told = iter(["", "", A])
         link = NS(get_hyperlink=lambda: NS(get_uri=lambda i: next(told)))
         self.assertEqual(ax.link_url(NS(role="link", acc=link, pid=4242)), A)

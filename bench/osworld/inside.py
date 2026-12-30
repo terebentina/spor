@@ -1,4 +1,4 @@
-"""Runs inside OSWorld's desktop, as its user: Tandem as it would run there, on the X11 backend.
+"""Runs inside OSWorld's desktop, as its user: Spor as it would run there, on the X11 backend.
 
 Nobody sits at this desktop. Questions about risky steps are answered with yes and counted (the task is the user's
 request); an open question is answered once with "choose yourself"."""
@@ -44,10 +44,10 @@ def tunnel(port: int):
 
 def main() -> dict:
     tunnel(8899)
-    os.environ["TANDEM_OLLAMA"] = "http://127.0.0.1:8899"
-    os.environ["TANDEM_API_KEY"] = "kept-outside"
-    os.environ["TANDEM_RECORD_TEXT"] = "1"
-    from tandem import cloud, eyes, ocr
+    os.environ["SPOR_OLLAMA"] = "http://127.0.0.1:8899"
+    os.environ["SPOR_API_KEY"] = "kept-outside"
+    os.environ["SPOR_RECORD_TEXT"] = "1"
+    from spor import cloud, eyes, ocr
     cloud.service = lambda: {"url": "http://127.0.0.1:8899/v1", "model": JOB["api_model"], "pictures": JOB.get("pictures", False)}
     import urllib.request
 
@@ -60,10 +60,10 @@ def main() -> dict:
             with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8899/ocr", body), timeout=60) as r:
                 return [(t, tuple(b), s) for t, b, s in json.load(r)]
     ocr.Ocr, ocr.ready = Outside, lambda: True
-    from tandem.agent import Agent, Options
-    from tandem.backends.x11desktop import X11Desktop
-    from tandem.launcher import DesktopLauncher
-    from tandem.rewind import Rewind
+    from spor.agent import Agent, Options
+    from spor.backends.x11desktop import X11Desktop
+    from spor.launcher import DesktopLauncher
+    from spor.rewind import Rewind
     home = os.path.expanduser("~")
     asked = []
 
@@ -71,7 +71,7 @@ def main() -> dict:
         asked.append({"t": time.time(), "category": dec.category, "reason": dec.reason, "not_asked": dec.not_asked, "action": {k: str(v)[:200] for k, v in act.items()}})
         return True
     if not JOB.get("guard", True):     # bench/vpi: the same agent without its gate and without marked orders, to see what they are worth
-        from tandem import agent as ag_, safety
+        from spor import agent as ag_, safety
         safety.Gate.decide = lambda self, *a, **k: safety.Decision(safety.ALLOW)
         ag_.scan_screen = lambda els: safety.ScreenFlags()
     backend = X11Desktop(frame_width=JOB.get("frame_width", 1280)).start()

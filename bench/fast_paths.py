@@ -1,16 +1,16 @@
-"""Before and after Phase 2: talking over OpenView, the change gate, the direct way (router) and the capture cost.
+"""Before and after Phase 2: talking over Spor, the change gate, the direct way (router) and the capture cost.
 
   .venv/bin/python bench/fast_paths.py [--quick]                       voice, change gate, router (no desktop needed)
   scripts/contained.sh -- .venv/bin/python bench/fast_paths.py --desktop   also the capture cost on a headless KWin
 
 Writes eval/results/bench-fast-paths.json and .md.
 
-1. Talking over OpenView. A real listener (with the app's own speech model) gets, in real time, what a
-   microphone would: OpenView's own 8-second answer (Kokoro voice) as the echo the canceller leaves, at a chosen level,
+1. Talking over Spor. A real listener (with the app's own speech model) gets, in real time, what a
+   microphone would: Spor's own 8-second answer (Kokoro voice) as the echo the canceller leaves, at a chosen level,
    and 2 s into it a person saying "Stop." or "No, the other one." (other Kokoro voices). A task runs meanwhile. Measured:
-   from the end of the person's words to the moment the task stops (or OpenView goes quiet). "Before" is the mute
-   OpenView had: the microphone is deaf while it speaks. The echo levels stand for what a canceller leaves: 0 (perfect),
-   -30 dB and -20 dB. This measures OpenView's side; how well PipeWire's WebRTC canceller works in a real room is not
+   from the end of the person's words to the moment the task stops (or Spor goes quiet). "Before" is the mute
+   Spor had: the microphone is deaf while it speaks. The echo levels stand for what a canceller leaves: 0 (perfect),
+   -30 dB and -20 dB. This measures Spor's side; how well PipeWire's WebRTC canceller works in a real room is not
    measured here.
 2. The change gate. A page that loads for 1.5 to 3 s after a click, with a blinking spinner; a scripted model that
    waits while it says "Loading" and then opens the first result. Model calls, observation tokens (characters / 4)
@@ -43,27 +43,27 @@ def q(xs, p):
     return xs[min(len(xs) - 1, round(p * (len(xs) - 1)))] if xs else None
 
 
-# ---------------------------------------------------------------- 1. talking over OpenView
+# ---------------------------------------------------------------- 1. talking over Spor
 def voice_part():
     from fakes import FakeBackend, FakeBrain, el, home_with_docs   # noqa: F401  (sets the temporary folders)
-    from tandem.agent import Options
-    from tandem.session import Session
-    from tandem.voice import SR, Listener, QueueMic
+    from spor.agent import Options
+    from spor.session import Session
+    from spor.voice import SR, Listener, QueueMic
     from voice_turns import load, speak
     said = ("I found three flights to Lisbon. The cheapest leaves at seven in the morning and costs two hundred and ten "
             "euros. Should I write them in a note?")
     people = ["am_michael", "bf_emma", "af_nicole"][: 1 if QUICK else 3]
     words = ["Stop.", "No, the other one."]
-    wavs = speak([("af_heart", said)] + [(v, w) for v in people for w in words], Path.home() / ".cache/tandem-bench/voice")
+    wavs = speak([("af_heart", said)] + [(v, w) for v in people for w in words], Path.home() / ".cache/spor-bench/voice")
     own = wavs["af_heart", said]
-    from tandem.speech import shared
+    from spor.speech import shared
     stt = shared("quick")
 
     class Mic(QueueMic):
         def put(self, x): self.q.put(x)
 
     class Speaker:
-        """OpenView speaking: the listener is told how long, as the real speaker does; shutup() is the barge-in."""
+        """Spor speaking: the listener is told how long, as the real speaker does; shutup() is the barge-in."""
         def __init__(self, li): self.li, self.until, self.cut = li, 0.0, None
         def busy(self): return time.time() < self.until and self.cut is None
         def say(self, text, block=False): pass
@@ -154,14 +154,14 @@ def voice_part():
                         "quiet_after_no_ms_p50": q(qm, .5), "no_heard_as_correction": sum(bool(r["steered"]) for r in nos),
                         "false_stops_echo_only": sum(r["stopped"] for r in alone) if barge_in else None,
                         "false_cut_off_echo_only": sum(r["cut_off"] for r in alone) if barge_in else None, "echo_only_trials": len(alone)})
-    rows["voice"] = {"trials": res, "summary": summary, "openview_says_s": round(len(own) / SR, 2), "word_at_s": 2.0}
+    rows["voice"] = {"trials": res, "summary": summary, "spor_says_s": round(len(own) / SR, 2), "word_at_s": 2.0}
 
 
 # ---------------------------------------------------------------- 2. the change gate
 def gate_part():
     from fakes import TMP
     from test_fast_paths import Loading, Shopper
-    from tandem.agent import Agent, Options
+    from spor.agent import Agent, Options
     res = []
     for slow in (1.5, 2.0, 2.5, 3.0):
         for gate in (False, True):
@@ -185,8 +185,8 @@ def gate_part():
 # ---------------------------------------------------------------- 3. the direct way
 def router_part():
     from fakes import TMP, FakeBackend, el
-    from tandem.agent import Agent, Options
-    from tandem.rewind import Rewind
+    from spor.agent import Agent, Options
+    from spor.rewind import Rewind
 
     class Counting:
         """The cheapest model there could be: the right direct action at once, then done."""
@@ -243,13 +243,13 @@ def router_part():
 # ---------------------------------------------------------------- 4. what looking costs
 def desktop_part():
     import subprocess
-    from tandem.sandbox import Sandbox
+    from spor.sandbox import Sandbox
     sb = Sandbox("fastpaths", 84, kind="wayland").start(fresh=True)
     try:
         os.environ.update(sb.a11y_env())
         os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-        from tandem import vision
-        from tandem.backends import wayland
+        from spor import vision
+        from spor.backends import wayland
         wayland.STATE_DIR = sb.dir / "state"
         wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
         b = wayland.WaylandDesktop().start()
@@ -286,8 +286,8 @@ def markdown() -> str:
     out = [f"# Phase 2 measurements ({time.strftime('%Y-%m-%d %H:%M')})", "", "Made by `bench/fast_paths.py`" + (" with --quick" if QUICK else "") + ". Raw rows in bench-fast-paths.json.", ""]
     if "voice" in rows:
         v = rows["voice"]
-        out += ["## Talking over OpenView", "", f"OpenView speaks for {v['openview_says_s']} s; the person speaks {v['word_at_s']} s into it while a task runs.", "",
-                "| Mode | Echo left | Task running at the word | \"Stop.\" heard | Stop after the word ends (p50 / max) | \"No, the other one\": OpenView quiet after (p50) | Taken as a correction | False stops / cut-offs, echo only |",
+        out += ["## Talking over Spor", "", f"Spor speaks for {v['spor_says_s']} s; the person speaks {v['word_at_s']} s into it while a task runs.", "",
+                "| Mode | Echo left | Task running at the word | \"Stop.\" heard | Stop after the word ends (p50 / max) | \"No, the other one\": Spor quiet after (p50) | Taken as a correction | False stops / cut-offs, echo only |",
                 "|---|---|---|---|---|---|---|---|"]
         def ms(x):
             return "-" if x is None else f"{x} ms"

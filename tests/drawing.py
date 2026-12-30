@@ -1,4 +1,4 @@
-"""Drawing on the screen and the tutor, on a real compositor. With TANDEM_MODEL set the model decides, otherwise a script.
+"""Drawing on the screen and the tutor, on a real compositor. With SPOR_MODEL set the model decides, otherwise a script.
 Run behind the wall: scripts/contained.sh [--config ~/.config] -- dbus-run-session -- .venv/bin/python tests/drawing.py [shots_dir]"""
 import http.server
 import os
@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.cloud import make_brain  # noqa: E402
-from tandem.draw import COLORS  # noqa: E402
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.cloud import make_brain  # noqa: E402
+from spor.draw import COLORS  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ok, posted = [], []
@@ -64,14 +64,14 @@ sb = Sandbox("dr", 76, kind="wayland").start(fresh=True)
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 try:
-    real = os.environ.get("TANDEM_MODEL")
+    real = os.environ.get("SPOR_MODEL")
     brain = make_brain(real) if real else Script()
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem import vision
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
+    from spor import vision
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
+    from spor.overlay import Overlay
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -178,7 +178,7 @@ try:
                 time.sleep(1.5)
                 see(f"lesson-{mark['number']}")
                 x, y, w, h = mark["box"]
-                e = now_step[-1][1]   # only one thread may read the screen, and that is OpenView's
+                e = now_step[-1][1]   # only one thread may read the screen, and that is Spor's
                 acted.append((e.role if e else None, e.name if e else None, mark["note"]))
                 b.click(x + w / 2, y + h / 2)
                 time.sleep(0.5)

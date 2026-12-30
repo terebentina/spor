@@ -8,10 +8,10 @@ from unittest import mock
 
 from tests.fakes import FakeBackend, FakeOverlay, el, home_with_docs      # first: it points the data and trash folders at a temporary place
 
-from tandem import app as app_mod, everyday, router
-from tandem.agent import Options
-from tandem.session import Session
-from tandem.voice import Speech
+from spor import app as app_mod, everyday, router
+from spor.agent import Options
+from spor.session import Session
+from spor.voice import Speech
 
 SIDS, LOCK = set(), threading.Lock()
 

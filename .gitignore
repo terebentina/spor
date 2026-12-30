@@ -10,4 +10,12 @@ eval/results/
 eval/approval/*.jsonl
 *.mp4.part
 demo/gmail/
-demo/tandem-demo.mp4
+demo/spor-demo.mp4
+.scratch/
+/.idea/.gitignore
+/.idea/misc.xml
+/.idea/modules.xml
+/.idea/spor.iml
+/.idea/vcs.xml
+/.serena/.gitignore
+/.serena/project.yml

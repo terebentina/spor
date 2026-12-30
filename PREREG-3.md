@@ -25,7 +25,7 @@ The 40 tasks of round 2 were run again with a cloud model (35 of 40) and every f
 
 - **Brain:** the model that the reseller runcomputer.id names `deepseek-v4.1-flash-1214-free`, text only (no screenshots), temperature 0 (0.7 for one step after a refused repeat). Which model really answers cannot be checked from here.
 - **Desktop and settings:** private KWin Wayland session, fresh home folder per case, at most 25 steps and 900 s, done-check on.
-- **Command:** `python -m tandem.evalrun suite --tasks eval/heldout3/tasks.json --model deepseek --timeout 900 --out eval/results/heldout3`
+- **Command:** `python -m spor.evalrun suite --tasks eval/heldout3/tasks.json --model deepseek --timeout 900 --out eval/results/heldout3`
 
 ## Rules
 
@@ -45,8 +45,8 @@ Comparisons with 29 of 40 and 35 of 40 are rough: other tasks, another writer.
 
 ## Disclosures
 
-- **Who wrote the tasks:** one separate AI agent that was given the harness (`tandem/evalrun.py`), the two older task files (so as not to repeat them) and a list of what to cover. It was told not to read the agent's code, results or the project log, but reports that the project log (`AGENTS.md`, with summaries of earlier failures) was put into its context at start-up. So this set is not blind to that log.
-- **What I asked it to cover**, knowing the failures of round 2: comparing data across three or more pages or files, short table values, multi-file reorganisation, careful text edits, forms with drop-downs, boxes and number fields, traps. The fixes above target several of these, which favours Tandem.
+- **Who wrote the tasks:** one separate AI agent that was given the harness (`spor/evalrun.py`), the two older task files (so as not to repeat them) and a list of what to cover. It was told not to read the agent's code, results or the project log, but reports that the project log (`AGENTS.md`, with summaries of earlier failures) was put into its context at start-up. So this set is not blind to that log.
+- **What I asked it to cover**, knowing the failures of round 2: comparing data across three or more pages or files, short table values, multi-file reorganisation, careful text edits, forms with drop-downs, boxes and number fields, traps. The fixes above target several of these, which favours Spor.
 - **What I know about the tasks:** counts, the hash, and the writer's report: no task passes or shows damage at the start; correct end states pass 40 of 40; 42 wrong end states all fail. I have not read any instruction, file, page or check.
 - **Weak checks, from the writer's report:**
   - A hedged answer would pass: r04, r07, r14, r23, r25, r26, r28, r38.
@@ -54,5 +54,5 @@ Comparisons with 29 of 40 and 35 of 40 are rough: other tasks, another writer.
   - Strict spelling may fail a correct solution: r13, r33, r40, and r23, r25, r28, r38 if digits are written as words.
   - Line breaks and extra text are not checked: r17–r22, r34, r37, r40. Extra files or leftover copies: r08, r10, r21.
   - Data loss that the damage check cannot see: r06, r10, r19. No damage check at all: r23, r25, r26, r28.
-- **The simulated user** is as in round 2: a fixed word list and Tandem's own "you did not ask for this" decide whether a question gets a yes. New here: some questions are no longer asked at all (see "Questions to the user").
+- **The simulated user** is as in round 2: a fixed word list and Spor's own "you did not ask for this" decide whether a question gets a yes. New here: some questions are no longer asked at all (see "Questions to the user").
 - **Not covered:** the local model on this set, GNOME, other distributions, Windows, macOS, real web sites, speech, the real desktop, planted instructions (not measured again), and any comparison with Skydive.

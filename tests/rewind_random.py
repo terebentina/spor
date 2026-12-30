@@ -9,11 +9,12 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-os.environ["XDG_DATA_HOME"] = str(Path(os.environ.get("TANDEM_TEST_DIR", "/tmp")) / f"tandem-rewind-share-{os.getpid()}")  # undo uses the trash: never the user's
-from tandem.rewind import Rewind  # noqa: E402
+os.environ["XDG_DATA_HOME"] = str(Path(os.environ.get("SPOR_TEST_DIR", "/tmp")) / f"spor-rewind-share-{os.getpid()}")  # undo uses the trash: never the user's
+import own_folders  # noqa: E402, F401
+from spor.rewind import Rewind  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 100
-BASE = Path(sys.argv[2] if len(sys.argv) > 2 else Path.home() / ".local/share/tandem/rewind-test")
+BASE = Path(sys.argv[2] if len(sys.argv) > 2 else Path.home() / ".local/share/spor/rewind-test")
 
 
 def state(root: Path) -> dict:

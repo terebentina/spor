@@ -2,7 +2,7 @@
     .venv/bin/python bench/follow_eval.py tune|heldout [--show N] [--out FILE]
 Methods: none (click where the model pointed), block-ssim (arXiv 2604.18860: 160x160 patch, SSIM 0.92, 0.2 % of the rest,
 refuse), block-40px (after 2610.39282: search within 40 px, clear margin, refuse if moved), one-patch (after EchoPath,
-2609.16635: correlation 0.78, margin 0.02, go there), neighbours (tandem/follow.py alone), openview (tandem/aim.py: what a
+2609.16635: correlation 0.78, margin 0.02, go there), neighbours (spor/follow.py alone), spor (spor/aim.py: what a
 click by position really goes through, on a screen that showed these two pictures and nothing in between). The three after
 none are our own short versions of what the papers describe, not their code."""
 import argparse
@@ -21,8 +21,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tandem import aim, follow as F, lead  # noqa: E402
-from tandem.backends.base import Backend  # noqa: E402
+from spor import aim, follow as F, lead  # noqa: E402
+from spor.backends.base import Backend  # noqa: E402
 
 STAYS = ("none", "hover", "ticker", "toast_away", "image", "outline")
 MOVES = ("banner", "insert", "insert_ticker", "remove_above", "reorder", "scroll", "side", "zoom")
@@ -106,15 +106,15 @@ class Pair(Backend):
     def still(self, fresh=False): return aim.Still(self.now[0], ts=self.now[1])
 
 
-def openview(a, b, x, y):
+def spor(a, b, x, y):
     p = Pair(a, b)
     f = aim.check(p, p.was, x, y, wait=0)          # wait: nothing more happens on this screen
-    openview.last = f
+    spor.last = f
     return None if f.say == "changed" else (f.x, f.y)
 
 
 METHODS = {"none": lambda a, b, x, y: (x, y), "block-ssim": block_ssim, "block-40px": lambda a, b, x, y: one_patch(a, b, x, y, near=40, go=False),
-           "one-patch": one_patch, "neighbours": ours, "openview": openview}
+           "one-patch": one_patch, "neighbours": ours, "spor": spor}
 
 
 def one_page(args):
@@ -139,8 +139,8 @@ def one_page(args):
                 q = np.array(p)
                 v = "right" if len(truth) and np.abs(truth - q).max(1).min() <= 2.5 else "wrong"
             r[name] = (v, round(ms, 1))
-        if "neighbours" in r or "openview" in r:
-            f = (openview if "openview" in r else ours).last
+        if "neighbours" in r or "spor" in r:
+            f = (spor if "spor" in r else ours).last
             r["say"] = (f.say, round(f.sure, 3), f.candidates, f.why, round(f.x - m["p"][0]), round(f.y - m["p"][1]))
         out.append(r)
     return out
@@ -175,10 +175,9 @@ def main():
     for m in names:
         ms = sorted(r[m][1] for r in rows)
         wrong, made = sum(r[m][0] == "wrong" for r in rows), sum(r[m][0] != "refused" for r in rows)
-        moved = [r for r in rows if r[m][0] != "refused"]
         print(f"  {m:12s} wrong of the clicks made: {wrong}/{made} = {100 * wrong / max(1, made):.1f} %   median {ms[len(ms) // 2]:.0f} ms, p95 {ms[int(len(ms) * .95)]:.0f} ms")
         res[f"all/{m}"] = {"wrong": wrong, "made": made, "ms": ms[len(ms) // 2]}
-    if last := next((m for m in ("openview", "neighbours") if m in names), None):
+    if last := next((m for m in ("spor", "neighbours") if m in names), None):
         by = defaultdict(lambda: defaultdict(int))
         for r in rows:
             by[r["event"]][r[last][0]] += 1

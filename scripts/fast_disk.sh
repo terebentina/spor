@@ -1,16 +1,16 @@
 #!/bin/bash
-# OpenView's packages are thousands of small files. When its folder is on an old hard disk, a Windows partition or a network drive, the
+# Spor's packages are thousands of small files. When its folder is on an old hard disk, a Windows partition or a network drive, the
 # start waits for them: 3 to 13 s instead of 1 to 2 (measured on 22 December 2026). This keeps them on the disk of your home folder,
-# with a link in their old place. Nothing else moves, and OpenView's own code stays where it is.
+# with a link in their old place. Nothing else moves, and Spor's own code stays where it is.
 #
 #   scripts/fast_disk.sh           move them, if this folder is on a slow disk and your home folder is not
 #   scripts/fast_disk.sh --where   only print the folder they belong in (nothing when they are fine where they are)
 #
-# Every copy of OpenView has its own folder there. To undo it: delete the link .venv (or node/node_modules) and move the folder it
+# Every copy of Spor has its own folder there. To undo it: delete the link .venv (or node/node_modules) and move the folder it
 # pointed to back in its place.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-TO=${XDG_DATA_HOME:-$HOME/.local/share}/tandem/packages/$(basename "$ROOT")-$(printf %s "$ROOT" | cksum | cut -d' ' -f1)
+TO=${XDG_DATA_HOME:-$HOME/.local/share}/spor/packages/$(basename "$ROOT")-$(printf %s "$ROOT" | cksum | cut -d' ' -f1)
 
 slow() {   # a disk that turns, a Windows file system, a network drive
   local kind disk
@@ -22,7 +22,7 @@ slow() {   # a disk that turns, a Windows file system, a network drive
 
 near=$TO; while [ ! -e "$near" ]; do near=$(dirname "$near"); done
 if ! slow "$ROOT" || slow "$near"; then
-  [ "${1:-}" = --where ] || echo "Nothing to do: OpenView's folder is not on a slower disk than your home folder."
+  [ "${1:-}" = --where ] || echo "Nothing to do: Spor's folder is not on a slower disk than your home folder."
   exit 0
 fi
 [ "${1:-}" = --where ] && { echo "$TO"; exit 0; }

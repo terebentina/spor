@@ -1,5 +1,5 @@
-"""End to end: OpenView in the private test desktop and a phone played by headless Chrome (phone-sized screen,
-touch, a fake microphone that plays a spoken task). The phone page talks to OpenView over HTTPS like a real phone.
+"""End to end: Spor in the private test desktop and a phone played by headless Chrome (phone-sized screen,
+touch, a fake microphone that plays a spoken task). The phone page talks to Spor over HTTPS like a real phone.
 
 Checks: pairing by the link, a spoken task from the phone, the safety question on the phone and its answer,
 undo and stop from the phone, a typed task, and that a window hidden from the model is hidden on the phone too.
@@ -21,15 +21,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 if shots:
     shots.mkdir(parents=True, exist_ok=True)
-os.environ["TANDEM_DATA"] = os.path.expanduser("~/.local/share/tandem")
+os.environ["SPOR_DATA"] = os.path.expanduser("~/.local/share/spor")
 tmp = Path(tempfile.mkdtemp(prefix="phone-demo-"))
 os.environ["XDG_CONFIG_HOME"] = str(tmp / "config")          # the pairing key and certificate of this run only
-from tandem.voice import Speaker  # noqa: E402
+from spor.voice import Speaker  # noqa: E402
 
 ok = []
 
@@ -127,12 +127,12 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     import numpy as np
-    from tandem import phone as ph
-    from tandem.agent import Options
-    from tandem.backends import wayland
-    from tandem.cli import phone_hidden
-    from tandem.overlay import Overlay
-    from tandem.session import Session
+    from spor import phone as ph
+    from spor.agent import Options
+    from spor.backends import wayland
+    from spor.cli import phone_hidden
+    from spor.overlay import Overlay
+    from spor.session import Session
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     docs = sb.home / "Documents"
@@ -179,7 +179,7 @@ try:
     label = lambda: tab.js("document.getElementById('label').textContent")  # noqa: E731
     check("the phone pairs by the link and connects", wait(lambda: label() == "Ready", 15), label())
     check("the key left the address bar and is kept on the phone",
-          tab.js("location.hash") == "" and tab.js("localStorage.getItem('openview-key')") == p.pair["key"])
+          tab.js("location.hash") == "" and tab.js("localStorage.getItem('spor-key')") == p.pair["key"])
     wait(lambda: tab.js("document.getElementById('shot').naturalWidth") > 0, 10)
     time.sleep(1)
     tab.shot("phone-1-ready.png")
@@ -209,7 +209,7 @@ try:
           brain.goals)
     asked = wait(lambda: tab.js("document.getElementById('sheet').classList.contains('on')"), 30)
     qtext = tab.js("document.getElementById('qtext').textContent") or ""
-    check("OpenView's question shows on the phone", asked and "old report" in qtext, repr(qtext))
+    check("Spor's question shows on the phone", asked and "old report" in qtext, repr(qtext))
     time.sleep(0.6)                      # the card slides in
     tab.shot("phone-2-question.png")
     t_ans = time.time()
@@ -231,7 +231,7 @@ try:
     tab.js("{const t = document.getElementById('text'); t.value = 'say hello'; t.dispatchEvent(new Event('input'));"
            "document.getElementById('form').requestSubmit()}")
     check("a typed task from the phone", wait(lambda: "hello from your computer" in (tab.js(
-        "[...document.querySelectorAll('.msg.openview')].map(e => e.textContent).join(' ')") or "").lower(), 30))
+        "[...document.querySelectorAll('.msg.spor')].map(e => e.textContent).join(' ')") or "").lower(), 30))
 
     # what a task changed: every line of it, and one file put back
     budget = docs / "budget.txt"

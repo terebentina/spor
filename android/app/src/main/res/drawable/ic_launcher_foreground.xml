@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From spor/icons/spor.svg, inside the part of the icon that every launcher shows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateX="14.3"
+        android:translateY="14.3">
+        <path
+            android:pathData="M22,57.7 Q64,10.7 106,57.7"
+            android:strokeLineCap="round"
+            android:strokeWidth="4.8">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="107"
+                    android:endY="98"
+                    android:startX="21"
+                    android:startY="30"
+                    android:type="linear">
+                    <item android:color="#4C8DFF" android:offset="0" />
+                    <item android:color="#9E66FF" android:offset="0.5" />
+                    <item android:color="#FF6B9E" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M22,70.3 Q64,117.3 106,70.3"
+            android:strokeLineCap="round"
+            android:strokeWidth="4.8">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="107"
+                    android:endY="98"
+                    android:startX="21"
+                    android:startY="30"
+                    android:type="linear">
+                    <item android:color="#4C8DFF" android:offset="0" />
+                    <item android:color="#9E66FF" android:offset="0.5" />
+                    <item android:color="#FF6B9E" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#34C759"
+            android:pathData="M33.5,64 m-3.3,0 a3.3,3.3 0 1,0 6.6,0 a3.3,3.3 0 1,0 -6.6,0" />
+        <path
+            android:pathData="M45.9,57.4 L45.9,70.6"
+            android:strokeColor="#F4F5F8"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+        <path
+            android:pathData="M54.9,51 L54.9,77"
+            android:strokeColor="#F4F5F8"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+        <path
+            android:pathData="M64,45 L64,83"
+            android:strokeColor="#D6C9FF"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+        <path
+            android:pathData="M72.9,51 L72.9,77"
+            android:strokeColor="#F4F5F8"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+        <path
+            android:pathData="M81.9,57.4 L81.9,70.6"
+            android:strokeColor="#F4F5F8"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+    </group>
+</vector>

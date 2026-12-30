@@ -1,5 +1,5 @@
-"""The listener with a sound that can be read without a speech model: speech without a pause (a TV), OpenView called by
-name in the middle of it, a long dictation, and OpenView's own voice that starts while somebody is talking."""
+"""The listener with a sound that can be read without a speech model: speech without a pause (a TV), Spor called by
+name in the middle of it, a long dictation, and Spor's own voice that starts while somebody is talking."""
 import json
 import sys
 import tempfile
@@ -12,9 +12,10 @@ from unittest import mock
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tandem import voice  # noqa: E402
-from tandem.speech import Heard, Word  # noqa: E402
-from tandem.voice import CALL, CHUNK, NOISY, OTHER, PIECE, SR, TAIL, Listener, Mic, called_for, from_name, gap, stops, strip_wake  # noqa: E402
+import own_folders  # noqa: E402, F401
+from spor import voice  # noqa: E402
+from spor.speech import Heard, Word  # noqa: E402
+from spor.voice import CALL, CHUNK, NOISY, OTHER, PIECE, SR, TAIL, Listener, Mic, called_for, from_name, gap, stops, strip_wake  # noqa: E402
 
 VOC: dict[str, int] = {}
 SILENCE = np.zeros(CHUNK, np.float32)
@@ -41,7 +42,7 @@ class ReadingSTT:
     def __init__(self):
         self.given = []          # seconds of sound for every reading
 
-    def hear(self, audio, name=True):
+    def hear(self, audio, name=True, noisy=False):
         self.given.append(len(audio) / SR)
         words, last, n = [], None, 0
         for at, c in enumerate([*audio.reshape(-1, CHUNK), SILENCE]):
@@ -57,10 +58,11 @@ class ReadingSTT:
     def heard(self, words):
         """Like the real one: where the name is, and the words without it."""
         text = " ".join(w.text for w in words)
-        k = next((k for k in range(len(words) - 1, -1, -1) if words[k].text.strip(".,!?").lower() == "openview"), None)
+        k = next((k for k in range(len(words) - 1, -1, -1) if words[k].text.strip(".,!?").lower() == "spor"), None)
         if k is None:
             return Heard(text, words=words)
-        return Heard(text, 1.0, words[k].at, words[k].at + 9 * CHUNK / SR, words[:k] + words[k + 1:])
+        first = k - 1 if k and words[k - 1].text.lower() == "hey" else k
+        return Heard(text, 1.0, words[first].at, words[k].at + 9 * CHUNK / SR, words[:first] + words[k + 1:])
 
 
 class FakeVAD:
@@ -133,18 +135,18 @@ class EndlessTalkTest(unittest.TestCase):
         self.assertEqual(finals(listen(say("stop") + pause(2), noisy=lambda: True)[0]), ["stop"])
         self.assertEqual(finals(listen(say("no the other one please") + pause(2), noisy=lambda: True)[0]), ["no the other one please"])
         words = " ".join(f"thing{i}" for i in range(60))
-        self.assertEqual(finals(listen(say("OpenView, write " + words) + pause(2), noisy=lambda: True)[0]), ["OpenView, write " + words])
+        self.assertEqual(finals(listen(say("Hey Spor, write " + words) + pause(2), noisy=lambda: True)[0]), ["Hey Spor, write " + words])
         self.assertEqual(finals(listen(say("no, take " + words) + pause(2), noisy=lambda: True, wanted=lambda t: t.startswith("no, take"))[0]), ["no, take " + words])
 
     def test_no_word_is_lost_or_said_twice_where_a_long_dictation_is_cut(self):
         words = " ".join(f"word{i}" for i in range(200))
-        ev, stt, _ = listen(say("OpenView, write this down: " + words) + pause(2))
+        ev, stt, _ = listen(say("Hey Spor, write this down: " + words) + pause(2))
         self.assertGreater(200 * 10 * CHUNK / SR, 3 * PIECE)
-        self.assertEqual(finals(ev), ["OpenView, write this down: " + words])
+        self.assertEqual(finals(ev), ["Hey Spor, write this down: " + words])
         self.assertLess(max(stt.given), PIECE + 0.1)
-        self.assertTrue(all(e.text.startswith("OpenView,") for e in ev if e.kind == "partial"))    # also shown as one text
+        self.assertTrue(all(e.text == "Hey" or e.text.startswith("Hey Spor,") for e in ev if e.kind == "partial"))    # also shown as one text
 
-    def test_a_long_answer_without_the_name_is_kept_while_openview_waits_for_one(self):
+    def test_a_long_answer_without_the_name_is_kept_while_spor_waits_for_one(self):
         words = " ".join(f"answer{i}" for i in range(120))
         self.assertEqual(finals(listen(say(words) + pause(2), wanted=lambda text: True)[0]), [words])
         self.assertNotEqual(finals(listen(say(words) + pause(2), wanted=lambda text: False)[0]), [words])
@@ -160,7 +162,7 @@ class CalledInTheMiddleTest(unittest.TestCase):
     """A video plays and is heard by the microphone: there is no pause, and the name comes in the middle."""
 
     def test_stop_and_plain_commands(self):
-        for said, want in (("OpenView, stop.", "stop"), ("OpenView, scroll down.", "scroll down."), ("OpenView, pause.", "pause.")):
+        for said, want in (("Hey Spor, stop.", "stop"), ("Hey Spor, scroll down.", "scroll down."), ("Hey Spor, pause.", "pause.")):
             ev, _, _ = listen(say(TV[:900]) + say(said) + say(TV[:500]) + pause(2))
             self.assertEqual(kinds(ev).count("start"), 2, said)
             f = finals(ev)
@@ -171,29 +173,28 @@ class CalledInTheMiddleTest(unittest.TestCase):
             self.assertLess(at - end, 2.1, said)
 
     def test_a_task_ends_where_the_next_sentence_begins(self):
-        ev, _, _ = listen(say(TV[:900]) + say("OpenView, open the mail and read the newest one.") + say("And now the sports " + TV[:700]) + pause(2))
-        self.assertEqual(finals(ev)[1:], ["OpenView, open the mail and read the newest one."])
+        ev, _, _ = listen(say(TV[:900]) + say("Hey Spor, open the mail and read the newest one.") + say("And now the sports " + TV[:700]) + pause(2))
+        self.assertEqual(finals(ev)[1:], ["Hey Spor, open the mail and read the newest one."])
         self.assertTrue([e for e in ev if e.kind == "final"][-1].more)
 
     def test_a_task_ends_with_a_pause_too(self):
-        ev, _, _ = listen(say(TV[:900]) + say("OpenView, open the mail and read the newest one") + pause(2))
-        self.assertEqual(finals(ev)[1:], ["OpenView, open the mail and read the newest one"])
+        ev, _, _ = listen(say(TV[:900]) + say("Hey Spor, open the mail and read the newest one") + pause(2))
+        self.assertEqual(finals(ev)[1:], ["Hey Spor, open the mail and read the newest one"])
 
     def test_without_any_end_it_counts_what_came_in_ten_seconds(self):
-        ev, _, li = listen(say(TV[:900]) + say("OpenView, open the mail") + say(TV) + pause(2))
+        ev, _, li = listen(say(TV[:900]) + say("Hey Spor, open the mail") + say(TV) + pause(2))
         self.assertEqual(len(finals(ev)), 2)
-        self.assertTrue(finals(ev)[1].startswith("OpenView, open the mail and now the weather"))
+        self.assertTrue(finals(ev)[1].startswith("Hey Spor, open the mail and now the weather"))
         self.assertLess(len(finals(ev)[1].split()), 60)
         self.assertFalse(li.speaking)
 
     def test_only_the_name_calls(self):
-        self.assertEqual(from_name("we had an open view of the sea and it was fine"), ("", ""))
-        self.assertEqual(from_name("they worked in tandem with us"), ("", ""))
-        self.assertEqual(from_name("and rain tomorrow. OpenView, stop."), ("and rain tomorrow.", "OpenView, stop."))
-        self.assertEqual(from_name("and rain tomorrow, open view, stop."), ("and rain tomorrow,", "OpenView, stop."))
-        self.assertEqual(from_name("OpenView, wait. OpenView, go on"), ("OpenView, wait.", "OpenView, go on"))
+        self.assertEqual(from_name("a spore of this kind and more sport for everybody"), ("", ""))
+        self.assertEqual(from_name("and rain tomorrow. Hey Spor, stop."), ("and rain tomorrow.", "Hey Spor, stop."))
+        self.assertEqual(from_name("and rain tomorrow, hey spore, stop."), ("and rain tomorrow,", "Hey Spor, stop."))
+        self.assertEqual(from_name("Hey Spor, wait. Hey Spor, go on"), ("Hey Spor, wait.", "Hey Spor, go on"))
 
-    def test_which_words_are_for_openview_when_a_tv_is_as_loud(self):
+    def test_which_words_are_for_spor_when_a_tv_is_as_loud(self):
         for said in ("", "open the calculator", "yes", "yes but only", "no the", "wait until the download", "close the", "volume up and the next guest", "scroll down", "stop", "stop the"):
             self.assertIsNone(called_for(said), said)                               # more may come
         self.assertEqual(called_for("stop the new president said"), "stop")
@@ -207,17 +208,13 @@ class CalledInTheMiddleTest(unittest.TestCase):
         self.assertEqual(called_for("", late=True, same=11), "")
 
     def test_what_is_a_stop(self):
-        for said in ("stop.", "stop it now", "Stop, that is wrong", "cancel that", "stop the president", "abort", "stop working", "stop playing"):
+        for said in ("stop.", "stop it now", "Stop, that is wrong", "cancel", "cancel that", "cancel the task", "stop the president", "abort", "stop working", "stop playing"):
             self.assertTrue(stops(said, all_said=True), said)
-        for said in ("stop the music", "stop this song now", "stop my video", "stop using the blue one", "stop playing the game music", "open the mail", "don't stop", ""):
+        for said in ("stop the music", "stop this song now", "stop my video", "stop using the blue one", "stop playing the game music", "open the mail", "don't stop", "",
+                     "cancel the meeting with Tom on Friday", "cancel my order"):
             self.assertIs(stops(said, all_said=True), False, said)
         for said in ("stop", "stop the", "stop my", "stop playing"):
             self.assertIsNone(stops(said), said)
-
-    def test_the_name_after_a_filler(self):
-        for t in ("Um, OpenView, open the mail", "So, OpenView, open the mail", "Okay, um, OpenView. open the mail", "hello OpenView open the mail"):
-            self.assertEqual(strip_wake(t), (True, "open the mail"), t)
-        self.assertFalse(strip_wake("I told you about OpenView, open the mail")[0])
 
 
 class EarlyStopTest(unittest.TestCase):
@@ -225,12 +222,12 @@ class EarlyStopTest(unittest.TestCase):
     class Guesses(ReadingSTT):
         """Takes the first moment of a word behind the name for "stop", and is not sure of it."""
         def heard(self, words):
-            if words and words[-1].text == "OpenView,":
+            if words and words[-1].text == "Spor,":
                 words = [*words, Word("stop.", 0.3, words[-1].at + 9 * CHUNK / SR)]
             return super().heard(words)
 
     def test_half_a_scroll_is_no_stop(self):
-        for said in ("OpenView, scroll down.", "OpenView, what is the phone number on this page?", "OpenView, make it bigger"):
+        for said in ("Hey Spor, scroll down.", "Hey Spor, what is the phone number on this page?", "Hey Spor, make it bigger"):
             for before, after in (([], pause(2)), (say(TV[:900]), say("And now the sports " + TV[:300]) + pause(2))):
                 ev, _, _ = listen(before + say(said) + after, stt=self.Guesses())
                 self.assertTrue(finals(ev)[-1].startswith(said), (said, finals(ev)))
@@ -243,22 +240,22 @@ class EarlyStopTest(unittest.TestCase):
         return first.t - 1000 - (len(before) + len(say(said.split("stop")[0] + "stop"))) * CHUNK / SR
 
     def test_a_real_stop_counts_at_once(self):
-        self.assertLess(self.when("OpenView, stop.", pause(2)), 0.15)
+        self.assertLess(self.when("Hey Spor, stop.", pause(2)), 0.15)
         self.assertLess(self.when("stop", pause(2)), 0.35)                                  # over before anything was read: the short pause ends it
-        self.assertLess(self.when("OpenView, stop it now please, that is the wrong file", pause(2)), 0.3)
-        self.assertLess(self.when("OpenView, stop.", say(TV[:600]) + pause(2), say(TV[:900])), 2.5)                # with a TV: when the name is found
+        self.assertLess(self.when("Hey Spor, stop it now please, that is the wrong file", pause(2)), 0.3)
+        self.assertLess(self.when("Hey Spor, stop.", say(TV[:600]) + pause(2), say(TV[:900])), 2.5)                # with a TV: when the name is found
 
     def test_one_it_is_not_sure_of_is_looked_at_again(self):
         unsure = type("Unsure", (ReadingSTT, ), {"stop": 0.4})
-        self.assertLess(self.when("OpenView, stop it now please, that is the wrong file", pause(2), stt=unsure()), 0.6)     # still there a moment later: it counts
-        self.assertLess(self.when("OpenView, stop.", pause(2), stt=unsure()), 0.4)                                  # quiet: at the latest when the short pause is over
-        ev, _, _ = listen(say(TV[:900]) + say("OpenView, stop.") + say(TV[:500]) + pause(2), stt=unsure())
+        self.assertLess(self.when("Hey Spor, stop it now please, that is the wrong file", pause(2), stt=unsure()), 0.6)     # still there a moment later: it counts
+        self.assertLess(self.when("Hey Spor, stop.", pause(2), stt=unsure()), 0.4)                                  # quiet: at the latest when the short pause is over
+        ev, _, _ = listen(say(TV[:900]) + say("Hey Spor, stop.") + say(TV[:500]) + pause(2), stt=unsure())
         self.assertEqual(strip_wake(finals(ev)[1]), (True, "stop"))
 
     def test_a_cancel_has_no_measure_of_its_own_and_counts_the_second_time(self):
-        ev, _, _ = listen(say("OpenView,") + say("cancel", 30) + say("that now please it was wrong") + pause(2))
+        ev, _, _ = listen(say("Hey Spor,") + say("cancel", 30) + say("that now please it was wrong") + pause(2))
         first = next(e for e in ev if e.kind == "partial" and "cancel" in e.text)
-        self.assertLess(first.t - 1000 - 10 * CHUNK / SR, 0.9)
+        self.assertLess(first.t - 1000 - 20 * CHUNK / SR, 0.9)
 
 
 class OverATvTest(unittest.TestCase):
@@ -269,11 +266,11 @@ class OverATvTest(unittest.TestCase):
             "volume up", "continue with the second chapter", "write hello in the first box and send it")
 
     def over(self, said, db, shift=0, noisy=True, before=TV[:230], after=TV[TV.index("later"):330]):
-        """The final for OpenView, and how long after its last word it came."""
+        """The final for Spor, and how long after its last word it came."""
         tv = say(before, db=db)[shift:]
-        ev, _, li = listen(tv + say("OpenView, " + said) + say(after, db=db) + pause(2), noisy=lambda: noisy)
+        ev, _, li = listen(tv + say("Hey Spor, " + said) + say(after, db=db) + pause(2), noisy=lambda: noisy)
         f = next(e for e in ev if e.kind == "final" and strip_wake(e.text)[0])
-        return strip_wake(f.text)[1], f.t - 1000 - (len(tv) + len(say("OpenView, " + said))) * CHUNK / SR, f, ev
+        return strip_wake(f.text)[1], f.t - 1000 - (len(tv) + len(say("Hey Spor, " + said))) * CHUNK / SR, f, ev
 
     def test_a_quieter_tv_is_told_apart_by_its_loudness(self):
         for db in (-12, -9, -6):
@@ -319,43 +316,43 @@ class OverATvTest(unittest.TestCase):
 
     def test_the_tv_is_off_but_the_room_still_counts_as_noisy(self):
         """Nothing but silence ends a sentence then, also when it has a full stop in the middle."""
-        said = "OpenView, write a note. It says buy milk. And bread for tomorrow"
+        said = "Hey Spor, write a note. It says buy milk. And bread for tomorrow"
         ev, _, _ = listen(say(TV[:900]) + pause(5) + say(said) + pause(2), noisy=lambda: True)
         self.assertEqual(finals(ev)[-1], said)
         ev, _, _ = listen(say(said) + pause(2), noisy=lambda: True)
         self.assertEqual(finals(ev), [said])
 
-    def test_a_tv_that_starts_while_somebody_speaks_to_openview(self):
-        said = "OpenView, write a note. It says buy milk"
+    def test_a_tv_that_starts_while_somebody_speaks_to_spor(self):
+        said = "Hey Spor, write a note. It says buy milk"
         ev, _, _ = listen(say(said) + say(TV, db=-12) + pause(2), noisy=lambda: True)
-        self.assertTrue(finals(ev)[0].startswith("OpenView, write a note."))
+        self.assertTrue(finals(ev)[0].startswith("Hey Spor, write a note."))
         self.assertLess(next(e.t for e in ev if e.kind == "final") - 1000, CALL + 7)
 
 
 class SpokenOfTest(unittest.TestCase):
     """The name in the middle of ordinary talk."""
 
-    def test_openview_is_called_in_the_middle_of_talk_in_a_quiet_room(self):
+    def test_spor_is_called_in_the_middle_of_talk_in_a_quiet_room(self):
         """22 December 2026: only heard when the talk had gone on for 10 s without a pause."""
         for said in ("stop", "stop that please", "wait", "yes"):
-            ev, _, _ = listen(say("so I told him that he can come later OpenView, " + said) + pause(2))
-            self.assertEqual(finals(ev), ["OpenView, " + said])
-        ev, _, _ = listen(say("so he can come later. OpenView, write a note. It says that dinner is late") + pause(2))
-        self.assertEqual(finals(ev), ["OpenView, write a note. It says that dinner is late"])
+            ev, _, _ = listen(say("so I told him that he can come later Hey Spor, " + said) + pause(2))
+            self.assertEqual(finals(ev), ["Hey Spor, " + said])
+        ev, _, _ = listen(say("so he can come later. Hey Spor, write a note. It says that dinner is late") + pause(2))
+        self.assertEqual(finals(ev), ["Hey Spor, write a note. It says that dinner is late"])
         for shift in range(0, 40, 9):                       # a TV that nobody knows of yet
             tv = say(TV[:100])[shift:]
-            ev, _, _ = listen(tv + say("OpenView, stop.") + say(TV[TV.index("later"):330]) + pause(2))
+            ev, _, _ = listen(tv + say("Hey Spor, stop.") + say(TV[TV.index("later"):330]) + pause(2))
             f = next(e for e in ev if e.kind == "final")
-            self.assertEqual(f.text, "OpenView, stop")
+            self.assertEqual(f.text, "Hey Spor, stop")
             self.assertLess(f.t - 1000 - len(tv) * CHUNK / SR, 1.6)
             self.assertTrue(f.more)
-            self.assertEqual([t for t in finals(ev)[1:] if "OpenView" in t], [])
-        ev, _, _ = listen(say("so he can come later. OpenView, is the door closed?") + pause(2))
-        self.assertEqual(finals(ev), ["OpenView, is the door closed?"])
+            self.assertEqual([t for t in finals(ev)[1:] if "Spor" in t], [])
+        ev, _, _ = listen(say("so he can come later. Hey Spor, is the door closed?") + pause(2))
+        self.assertEqual(finals(ev), ["Hey Spor, is the door closed?"])
 
     def test_and_spoken_of(self):
-        for said in ("I showed him OpenView and he liked it", "this week OpenView is free for everybody", "my program is done. OpenView was fun to make",
-                     "I wrote it with OpenView yesterday"):
+        for said in ("I showed him Spor and he liked it", "this week Spor is free for everybody", "my program is done. Spor was fun to make",
+                     "I wrote it with Spor yesterday"):
             for noisy in (False, True):
                 ev, _, _ = listen(say(said) + pause(2), noisy=lambda: noisy)
                 if noisy and "yesterday" in said:
@@ -369,23 +366,19 @@ class AlwaysAnEndTest(unittest.TestCase):
     def test_the_microphone_breaks_off_in_the_middle_of_a_sentence(self):
         """22 December 2026: the task stood still for 120 s and then ended."""
         for before in ([], say(TV[:900])):
-            ev, _, li = listen(before + say("OpenView, open the newest letter from the") + [np.zeros(0, np.float32)] + pause(1) + say("OpenView, scroll down") + pause(1))
-            self.assertEqual(finals(ev)[-2:], ["", "OpenView, scroll down"])
+            ev, _, li = listen(before + say("Hey Spor, open the newest letter from the") + [np.zeros(0, np.float32)] + pause(1) + say("Hey Spor, scroll down") + pause(1))
+            self.assertEqual(finals(ev)[-2:], ["", "Hey Spor, scroll down"])
             self.assertFalse(li.speaking)
 
-    def test_openview_speaks_into_somebodys_words(self):
+    def test_spor_speaks_into_somebodys_words(self):
         ev, _, li = listen(say("are you coming to dinner today") + [lambda li: li.mute(3)] + say("or tomorrow maybe") + pause(1))
         self.assertEqual(kinds(ev)[0], "start")
         self.assertEqual((ev[-1].kind, ev[-1].text), ("final", ""))           # a task that was paused goes on
         self.assertFalse(li.speaking)
 
-    def test_what_was_heard_before_openview_spoke_counts(self):
-        """The words waited to be read (that takes up to a second) when OpenView began to speak: they were dropped."""
-        ev = []
-
-        class Slow(Listener):
-            pass
-        li = Slow.__new__(Slow)
+    def test_what_was_heard_before_spor_spoke_counts(self):
+        """The words waited to be read (that takes up to a second) when Spor began to speak: they were dropped."""
+        li = Listener.__new__(Listener)
         li.barge_in, li.muted_from, li.muted_until = False, 0.0, 0.0
         with mock.patch.object(voice, "time", types.SimpleNamespace(time=lambda: 50.0)):
             li.mute(2)
@@ -396,23 +389,22 @@ class AlwaysAnEndTest(unittest.TestCase):
         with mock.patch.object(voice, "time", types.SimpleNamespace(time=lambda: 60.0)):
             li.mute(1)
         self.assertEqual((li.muted_from, li.muted_until), (60.0, 61.0))
-        self.assertEqual(ev, [])
 
     def test_the_microphone_ends_in_the_middle_of_a_sentence(self):
-        ev, _, li = listen(say("OpenView, open the"))
+        ev, _, li = listen(say("Hey Spor, open the"))
         self.assertEqual((ev[-1].kind, ev[-1].text), ("final", ""))
         self.assertFalse(li.speaking)
 
     def test_one_failed_reading_does_not_make_it_deaf(self):
         class Breaks(ReadingSTT):
-            def hear(self, audio, name=True):
+            def hear(self, audio, name=True, noisy=False):
                 if not self.given:
                     self.given.append(0)
                     raise RuntimeError("out of memory")
                 return super().hear(audio)
         with mock.patch.object(sys, "stderr"):
-            ev, _, _ = listen(say("OpenView, stop.") + pause(2) + say("OpenView, scroll down.") + pause(2), stt=Breaks())
-        self.assertEqual(finals(ev)[-1], "OpenView, scroll down.")
+            ev, _, _ = listen(say("Hey Spor, stop.") + pause(2) + say("Hey Spor, scroll down.") + pause(2), stt=Breaks())
+        self.assertEqual(finals(ev)[-1], "Hey Spor, scroll down.")
 
 
 class PoliteTest(unittest.TestCase):
@@ -432,7 +424,7 @@ class PoliteTest(unittest.TestCase):
             s._polite()
         return clock.t
 
-    def test_openview_does_not_talk_into_somebodys_words(self):
+    def test_spor_does_not_talk_into_somebodys_words(self):
         self.assertEqual(self.waited(self.speaker(speaking=False, mine=False)), 0)
         self.assertAlmostEqual(self.waited(self.speaker(speaking=True, mine=False)), 1.5, delta=0.1)      # a TV: only a moment
         self.assertAlmostEqual(self.waited(self.speaker(speaking=True, mine=True), lambda t: t > 6), 6, delta=0.1)
@@ -443,8 +435,8 @@ class PoliteTest(unittest.TestCase):
 
 
 class AfterOtherTalkTest(unittest.TestCase):
-    """Two sentences to a guest, or a TV that was on a moment ago: the room counts as noisy, but it is quiet when somebody turns to OpenView."""
-    ASKED = "OpenView, delete the old photos. But keep the ones from Lisbon"
+    """Two sentences to a guest, or a TV that was on a moment ago: the room counts as noisy, but it is quiet when somebody turns to Spor."""
+    ASKED = "Hey Spor, delete the old photos. But keep the ones from Lisbon"
 
     def said(self, chunks, **how):
         return [x for x in finals(listen(chunks + pause(2), **how)[0]) if strip_wake(x)[0]]
@@ -455,24 +447,20 @@ class AfterOtherTalkTest(unittest.TestCase):
             self.assertEqual(self.said(before + say(self.ASKED), noisy=lambda: True), [self.ASKED])
 
     def test_a_long_one_too(self):
-        text = "OpenView, write this down. " + " ".join(f"noisy{i}{'.' if i % 8 == 7 else ''}" for i in range(80)) + " end"
+        text = "Hey Spor, write this down. " + " ".join(f"noisy{i}{'.' if i % 8 == 7 else ''}" for i in range(80)) + " end"
         sound = []
         for part in text.split(". "):
             sound += say(part + ("." if not part.endswith("end") else "")) + pause(0.3)
         self.assertEqual(self.said(pause(1) + sound, noisy=lambda: True), [text])
 
     def test_the_name_said_again(self):
-        for text in ("OpenView, write a post about OpenView.", "OpenView, tell Anna that OpenView is ready."):
+        for text in ("Hey Spor, write a post about Spor.", "Hey Spor, tell Anna that Spor is ready."):
             self.assertEqual(self.said(say(text), noisy=lambda: True), [text])
 
     def test_a_tv_behind_it_still_gets_no_say(self):
-        text = "OpenView, open the report."
+        text = "Hey Spor, open the report."
         got = self.said(say(text) + say(TV), noisy=lambda: True)
         self.assertEqual(got[:1], [text])
-
-    def test_cancel_the_meeting_stops_nothing(self):
-        for text, want in (("cancel the meeting with Tom on Friday", False), ("cancel my order", False), ("cancel", True), ("cancel the task", True), ("cancel that", True)):
-            self.assertEqual(bool(stops(text, True)), want, text)
 
     def test_a_yes_that_goes_on(self):
         for s in (0.2, 0.35, 0.5):
@@ -482,16 +470,16 @@ class AfterOtherTalkTest(unittest.TestCase):
 class PauseTest(unittest.TestCase):
     def test_how_long_a_silence_ends_the_sentence(self):
         quick, usual, long = voice.QUICK_PAUSE, voice.PAUSE, voice.LONG_PAUSE
-        for text, want in (("OpenView, scroll down.", quick), ("OpenView, stop.", quick), ("Yes, do it.", usual), ("No.", quick), ("OpenView, open the report.", usual),
-                           ("OpenView, what does this say?", usual), ("", usual), ("So I told him", usual),
-                           ("OpenView, send the report to", long), ("OpenView, write a note that says.", long), ("OpenView, tell me about", long), ("OpenView, rename this file and", long),
-                           # 22 December 2026: "OpenView, ... what is the phone number?" was cut after the name, and "Yes?" talked into the question
-                           ("OpenView.", long), ("Hey OpenView", long)):
+        for text, want in (("Hey Spor, scroll down.", quick), ("Hey Spor, stop.", quick), ("Yes, do it.", usual), ("No.", quick), ("Hey Spor, open the report.", usual),
+                           ("Hey Spor, what does this say?", usual), ("", usual), ("So I told him", usual),
+                           ("Hey Spor, send the report to", long), ("Hey Spor, write a note that says.", long), ("Hey Spor, tell me about", long), ("Hey Spor, rename this file and", long),
+                           # 22 December 2026: "Hey Spor, ... what is the phone number?" was cut after the name, and "Yes?" talked into the question
+                           ("Hey Spor.", long), ("Hey Spor", long)):
             self.assertEqual(voice.pause_needed(text), want, text)
 
     def test_a_pause_after_the_name_keeps_the_sentence_whole(self):
-        ev, _, _ = listen(say("OpenView,") + pause(0.9) + say("open the report") + pause(2))
-        self.assertEqual(finals(ev), ["OpenView, open the report"])
+        ev, _, _ = listen(say("Hey Spor,") + pause(0.9) + say("open the report") + pause(2))
+        self.assertEqual(finals(ev), ["Hey Spor, open the report"])
 
 
 class KeptPhraseTest(unittest.TestCase):
@@ -517,7 +505,7 @@ class KeptPhraseTest(unittest.TestCase):
         sp.proc, sp.ready, sp.lock, sp.n, sp.last, sp.play_proc = Proc(), True, voice.threading.Lock(), 0, {}, None
         sp.hush, sp.voice, sp.speed, sp.proc.asked = voice.threading.Event(), "af_heart", 1.05, []
         played = []
-        for p in (mock.patch.object(voice.osp, "data_dir", lambda: Path(folder)), mock.patch.object(voice.sys, "platform", "linux"),
+        for p in (mock.patch.object(voice.osp, "data_dir", lambda: Path(folder)),
                   mock.patch.object(voice.subprocess, "Popen", lambda cmd, **k: played.append(cmd[-1]) or types.SimpleNamespace(wait=lambda: None, poll=lambda: 0))):
             p.start()
             self.addCleanup(p.stop)

@@ -4,7 +4,6 @@ import base64
 import io
 import os
 import struct
-import sys
 import tempfile
 import threading
 import time
@@ -16,10 +15,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 import fakes
 from fakes import FakeBackend, FakeBrain, el
-from tandem import aim, follow, lead
-from tandem.agent import Agent, Options
-from tandem.backends.base import Film, Late
-from tandem.elements import Element
+from spor import aim, follow, lead
+from spor.agent import Agent, Options
+from spor.backends.base import Film, Late
+from spor.elements import Element
 
 W, H = 900, 620
 FONT = ImageFont.load_default(17)
@@ -294,7 +293,7 @@ class AimTest(unittest.TestCase):
         self.assertEqual(aim.compare(shot(), shot([n for n in NAMES if n != "Cid Carter"]), x, y, (W, H)).say, "changed")
         self.assertEqual(aim.compare(shot(), shot(["Zed Zorn", *NAMES[:7]]), x, y, (W, H)).y, y + 60)
 
-    def test_openviews_own_panel_does_not_count(self):
+    def test_spors_own_panel_does_not_count(self):
         x, y = at(NAMES, "Cid Carter")
         island = lambda d: d.rectangle((300, 180, 700, 230), "black")  # noqa: E731
         a, b = still(page()), still(page(extra=island))
@@ -458,7 +457,7 @@ class AgentTest(unittest.TestCase):
         x, y = at(NAMES, "Cid Carter")
         a, b = self.agent(page())
         b.click = lambda *q, **k: b.did.append(("click", *q[:2], b.hurry))
-        a._safe_point = mock.Mock(side_effect=[(x, y), ValueError("under OpenView's own panel")])
+        a._safe_point = mock.Mock(side_effect=[(x, y), ValueError("under Spor's own panel")])
         with mock.patch.object(aim, "check", return_value=follow.Found("moves", x + 10, y, "", 1.0, 1, 5.0)):
             self.assertIn("own panel", self.do(a, action="click", **self.grid(x, y)))
         self.assertEqual((b.did, b.hurry), ([], 5.0))
@@ -501,7 +500,7 @@ class AgentTest(unittest.TestCase):
                 return ""
             finder = mock.Mock(seconds=0.1)
             finder.find.side_effect = lambda cut, what: (x * cut.shape[1] / W, y * cut.shape[0] / H)
-            with mock.patch.object(a, "_finder", return_value=finder), mock.patch("tandem.agent.a11y.now_at", now_at), \
+            with mock.patch.object(a, "_finder", return_value=finder), mock.patch("spor.agent.a11y.now_at", now_at), \
                     mock.patch.object(a, "_front_hidden", return_value=False):
                 act = {"look": "the follow button"}
                 self.assertEqual(a._look_for(act), "")
@@ -584,7 +583,6 @@ class AgentTest(unittest.TestCase):
             self.assertEqual(b.did[-1], ("click", x, y), how)
 
 
-@unittest.skipIf(sys.platform == "win32", "the accessibility bus of Linux")
 class ByNumberTest(unittest.TestCase):
     """A click by number: the program is asked where that line is now. The program is a stand-in on a bus of our own (test_bulk.py); its list is read as a real one."""
     FILES = ["report.odt", "budget.ods", "old-draft.txt", "thesis-final.pdf", "photos", "letter.docx"]
@@ -593,7 +591,7 @@ class ByNumberTest(unittest.TestCase):
         """The model decides on the line `wanted`, and meanwhile change(lines, line) happens. Which line was clicked, and what did the model hear?"""
         import test_bulk as tb
         from gi.repository import Atspi
-        from tandem import a11y, bulk
+        from spor import a11y, bulk
         win, made = tb.Thing("frame", "Documents", (0, 0, W, H), [], tb.SHOWS | 2), []
 
         class Program(tb.Program):
@@ -639,7 +637,7 @@ class ByNumberTest(unittest.TestCase):
             draw()
             desk = type("All", (), {"get_child_count": lambda s: 1, "get_child_at_index": lambda s, i: Lib(prog, "/root")})()
             b, brain = Files(page()), FakeBrain([decide, {"action": "done", "summary": "end"}])
-            with mock.patch.dict(os.environ, {"AT_SPI_BUS_ADDRESS": f"unix:path={prog.path},guid=1", "TANDEM_BULK": "on"}), mock.patch.object(Atspi, "get_desktop", lambda i: desk), \
+            with mock.patch.dict(os.environ, {"AT_SPI_BUS_ADDRESS": f"unix:path={prog.path},guid=1", "SPOR_BULK": "on"}), mock.patch.object(Atspi, "get_desktop", lambda i: desk), \
                     mock.patch.object(a11y.POPUPS, "pump", lambda *q: None), mock.patch.object(a11y.POPUPS, "alive", lambda *q: []):
                 bulk.drop()
                 Agent(b, brain, home="/tmp/x", options=Options(speed="fast", done_check=False), sandbox=True).run(f"open {wanted}")

@@ -1,7 +1,7 @@
 """M0: portal screen stream + input on the real KDE Wayland desktop. Tiny pointer moves only."""
 import json, sys, time, statistics as st
 sys.path.insert(0, ".")
-from tandem.backends.wayland import WaylandDesktop
+from spor.backends.wayland import WaylandDesktop
 t0 = time.time()
 d = WaylandDesktop(frame_width=1280, fps=15).start()
 print(f"session ready in {time.time()-t0:.1f}s, stream {d.stream_size}, frame {d.frame_size}", flush=True)

@@ -1,4 +1,4 @@
-"""Lists whose lines look alike where was pointed at (tandem/lines.py): which line is it now? Drawn pictures; real pages are in bench/follow_eval.py."""
+"""Lists whose lines look alike where was pointed at (spor/lines.py): which line is it now? Drawn pictures; real pages are in bench/follow_eval.py."""
 import random
 import time
 import unittest
@@ -6,8 +6,10 @@ import unittest
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from tandem import aim, follow, lines
-from tandem.follow import Found
+import own_folders  # noqa: E402, F401
+
+from spor import aim, follow, lines
+from spor.follow import Found
 
 W, H, TOP = 1100, 700, 70
 LIGHT = dict(ground=(255, 255, 255), ink=(25, 25, 25), dim=(110, 110, 110), stripe=(243, 243, 243), lit=(232, 240, 254))

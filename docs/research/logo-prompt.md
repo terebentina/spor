@@ -1,10 +1,10 @@
-# OpenView logo: image-generation prompt
+# Spor logo: image-generation prompt
 
 Paste the prompt below as one message. Then use the follow-up lines for variants.
 
 ---
 
-Design an app icon and logo for **OpenView**, an open-source desktop assistant for Linux and Windows. You tell it what to do by voice ("OpenView, book a room for Thursday"). It then works your own computer while you watch, asks before anything risky, and can undo what it did. It should feel calm, trustworthy and quietly capable, not like a robot or a toy.
+Design an app icon and logo for **Spor**, an open-source desktop assistant for Linux. You tell it what to do by voice ("Hey Spor, book a room for Thursday"). It then works your own computer while you watch, asks before anything risky, and can undo what it did. It should feel calm, trustworthy and quietly capable, not like a robot or a toy.
 
 **Concept.** Merge two ideas into one simple symbol:
 1. An **open eye / a view**: the assistant sees the screen, and you see what it does. Everything happens in the open.
@@ -18,7 +18,7 @@ Make the sound-wave bars form the iris of an eye. The outline of the eye is a so
 - Modern flat-to-soft-3D vector icon, crisp geometry.
 - Rounded stroke ends everywhere, consistent stroke weight.
 - At most one gentle inner glow on the rim. No heavy bevels, no glossy reflections, no lens flares, no noise texture.
-- It should sit naturally next to KDE Plasma (Breeze) and GNOME (Adwaita) app icons and macOS Big Sur-style icons.
+- It should sit naturally next to KDE Plasma (Breeze) and GNOME (Adwaita) app icons.
 - Perfectly centred and symmetrical left to right, except for the green dot.
 
 **Legibility.** It must still read at 16x16 and 32x32 pixels. Use few shapes and strong contrast, with no thin details that disappear when small. Check that the eye shape and the bars are still recognisable as a blurred thumbnail.
@@ -38,7 +38,7 @@ Make the sound-wave bars form the iris of an eye. The outline of the eye is a so
 
 ## Follow-up prompts (send after the first result)
 
-1. **Wordmark.** "Now make a horizontal logo: the same icon on the left. To its right, the word **OpenView** in a clean geometric sans-serif (like Inter, Manrope or SF Pro Display), semi-bold, tight but readable letter spacing. 'Open' in off-white #F4F5F8 and 'View' in the blue-to-pink gradient of the rim. Dark background #0E0F13, 2400x800 px, generous margins."
+1. **Wordmark.** "Now make a horizontal logo: the same icon on the left. To its right, the word **Spor** in a clean geometric sans-serif (like Inter, Manrope or SF Pro Display), semi-bold, tight but readable letter spacing. 'Open' in off-white #F4F5F8 and 'View' in the blue-to-pink gradient of the rim. Dark background #0E0F13, 2400x800 px, generous margins."
 2. **Light background.** "Same wordmark on a white background: the word in near-black #15161B, 'View' in the gradient. Keep the icon tile dark."
 3. **Monochrome symbol.** "Only the eye-and-wave symbol, without the tile, as one flat colour (white on transparent-looking black #000000), for system tray and notification icons. It must work at 16 px."
 4. **Simplify.** "Make it simpler: fewer bars (4), thicker strokes, larger dot. It should still be recognisable at 16 px."
@@ -46,4 +46,4 @@ Make the sound-wave bars form the iris of an eye. The outline of the eye is a so
 
 ## After you pick one
 
-Save the 1024 px icon as `tandem/assets/openview-1024.png`, and if possible send me an SVG trace too. I will cut it out, make the sizes the desktop needs (16–512 px, plus a monochrome tray icon) and swap it in for the current icon in the menu entry, the windows and the phone page.
+Save the 1024 px icon as `spor/assets/spor-1024.png`, and if possible send me an SVG trace too. I will cut it out, make the sizes the desktop needs (16–512 px, plus a monochrome tray icon) and swap it in for the current icon in the menu entry, the windows and the phone page.

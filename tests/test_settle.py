@@ -1,4 +1,4 @@
-"""Asking the model as soon as the screen seems at rest, and looking again while it thinks (tandem/settle.py)."""
+"""Asking the model as soon as the screen seems at rest, and looking again while it thinks (spor/settle.py)."""
 from __future__ import annotations
 
 import sys
@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tests.test_offline import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (sets the test folders before anything of OpenView is loaded)
-from tandem import settle  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
+from tests.fakes import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (sets the test folders before anything of Spor is loaded)
+from spor import settle  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
 
 
 class Clock:
@@ -85,9 +85,9 @@ class LookTest(unittest.TestCase):
         def caret(a, t):
             if int(t * 10) % 2:
                 a[10:26, 20:22] = 0
-        self.assertEqual(self.wait(caret)[0], "nothing")
+        self.assertEqual(self.wait(caret)[:2], ("nothing", False))
 
-    def test_openviews_own_island_does_not_count_wherever_it_goes(self):
+    def test_spors_own_island_does_not_count_wherever_it_goes(self):
         c = Clock(flicker(box=(0, 20, 0, 60)))
         self.assertEqual(c.look(own=lambda: [(0, 0, 60, 20)]).wait()[3], "nothing")
         c = Clock(lambda a, t: a.__setitem__((slice(0, 10) if t < 0.1 else slice(30, 40), slice(0, 60)), 0))      # it steps aside

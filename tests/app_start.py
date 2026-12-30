@@ -1,7 +1,7 @@
 """The whole app, started as the icon starts it, in a hidden KDE desktop with a microphone of its own: how long until it is ready (the first
 time on a computer and every later time), does it hear a spoken task, does it end cleanly?
 
-  scripts/contained.sh --config ~/.config --see $PWD/.venv --see NODE_BIN_DIR --see ~/.local/share/tandem/models -- \\
+  scripts/contained.sh --config ~/.config --see $PWD/.venv --see NODE_BIN_DIR --see ~/.local/share/spor/models -- \\
       .venv/bin/python -W ignore tests/app_start.py FOLDER [--model none|cloud] [--times]        --times: only the two starts
 
 FOLDER gets the app's own log and data. With --model none nothing is sent anywhere: the task is one that needs no model."""
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -35,8 +35,8 @@ sb = Sandbox("appstart", 77, kind="wayland", size=(1280, 800)).start(fresh=True,
 env = dict(os.environ)
 env.update({k: v for k, v in sb.env.items() if k != "HOME"})          # HOME stays: Python finds its packages through it
 env.update(sb.a11y_env())
-env.update(XDG_DATA_HOME=str(sb.home / ".local/share"), TANDEM_DATA=str(out / "data"), XDG_CURRENT_DESKTOP="KDE", XDG_SESSION_TYPE="wayland",
-           TANDEM_MODELS=str(Path.home() / ".local/share/tandem/models"))
+env.update(XDG_DATA_HOME=str(sb.home / ".local/share"), SPOR_DATA=str(out / "data"), XDG_CURRENT_DESKTOP="KDE", XDG_SESSION_TYPE="wayland",
+           SPOR_MODELS=str(Path.home() / ".local/share/spor/models"))
 env.pop("DISPLAY", None)
 shutil.rmtree(out / "data", ignore_errors=True)
 run = lambda *argv: subprocess.run(argv, env=env, capture_output=True, text=True)  # noqa: E731
@@ -52,7 +52,7 @@ run("pactl", "set-default-sink", SPEAKERS)
 run("pactl", "set-default-source", MIC)
 time.sleep(0.5)
 
-cmd = [sys.executable, "-W", "ignore", "-m", "tandem.cli", "start", "--mode", "drive", "--model", MODEL, "--mic", MIC, "--separate-browser"]
+cmd = [sys.executable, "-W", "ignore", "-m", "spor.cli", "start", "--mode", "drive", "--model", MODEL, "--mic", MIC, "--separate-browser"]
 
 
 def island_of(pid):
@@ -60,7 +60,7 @@ def island_of(pid):
     try:
         for t in os.listdir(f"/proc/{pid}/task"):
             for c in Path(f"/proc/{pid}/task/{t}/children").read_text().split():
-                if b"tandem.overlay" in Path(f"/proc/{c}/cmdline").read_bytes():
+                if b"spor.overlay" in Path(f"/proc/{c}/cmdline").read_bytes():
                     return True
     except OSError:
         pass
@@ -104,8 +104,8 @@ if took:
     app, lines, t0, took = start("every later start")
 if took and "--times" not in sys.argv:
     from voice_turns import speak  # noqa: E402
-    texts = ["OpenView, open the text editor.", "OpenView, stop.", "OpenView, quit."]
-    said = speak([("af_heart", t) for t in texts], Path.home() / ".cache/tandem-bench/voice")
+    texts = ["Hey Spor, open the text editor.", "Hey Spor, stop.", "Hey Spor, quit."]
+    said = speak([("af_heart", t) for t in texts], Path.home() / ".cache/spor-bench/voice")
     import wave
 
     import numpy as np
@@ -140,7 +140,7 @@ if took and "--times" not in sys.argv:
         app.wait(15)
     except subprocess.TimeoutExpired:
         pass
-    check('"OpenView, quit" ends it', app.poll() is not None, f"exit {app.poll()}")
+    check('"Hey Spor, quit" ends it', app.poll() is not None, f"exit {app.poll()}")
 if app.poll() is None:
     app.terminate()
     with __import__("contextlib").suppress(subprocess.TimeoutExpired):

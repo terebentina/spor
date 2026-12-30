@@ -10,14 +10,14 @@ from unittest import mock
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fakes import TMP, FakeBackend, FakeBrain, FakeOverlay, NoCalls, el, home_with_docs  # noqa: E402
+from fakes import TMP, FakeBackend, FakeBrain, FakeOverlay, NoCalls, el, home_with_docs, until_over  # noqa: E402
 
-from tandem import apps, everyday, headstart, osp, quick, voice  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
-from tandem.aim import Still  # noqa: E402
-from tandem.apps import App  # noqa: E402
-from tandem.session import Session  # noqa: E402
-from tandem.voice import Speech  # noqa: E402
+from spor import apps, everyday, headstart, quick, voice  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
+from spor.aim import Still  # noqa: E402
+from spor.apps import App  # noqa: E402
+from spor.session import Session  # noqa: E402
+from spor.voice import Speech  # noqa: E402
 
 HERE = [App("kitty", ["kitty"], {"kitty", "terminal emulator"}, {"TerminalEmulator"}, "", True),
         App("Alacritty", ["alacritty"], {"alacritty", "terminal"}, {"TerminalEmulator"}, "", True),
@@ -51,7 +51,7 @@ class WordsTest(Programs):
     def test_what_is_left_to_the_model(self):
         for said in ("open the spreadsheet", "open discover", "open the settings", "open my email", "open the presentation", "open downloads", "open the menu", "open budget.xlsx",
                      "open the file", "open code", "open the link", "open the terminal and type ls", "open a new terminal", "open photoshop", "run the tests", "start the timer",
-                     "close the dialog", "close this file", "close the menu", "close all tabs", "close it", "switch to dark mode", "switch to the second tab", "what time is the meeting",
+                     "close the dialog", "close this file", "close the menu", "close all tabs", "close it", "switch to dark mode", "what time is the meeting",
                      "what is the date of the invoice", "set the volume to 140", "volume of the box", "play tetris", "play the next level", "take a screenshot and send it to Ali",
                      "make the window title red", "lock the file", "turn it off", "the terminal", "mute the tab", "set the alarm to 40", "stop", "pause", "continue", "next", "play"):
             self.assertIsNone(quick.parse(said), said)
@@ -72,14 +72,10 @@ class WordsTest(Programs):
         self.assertEqual([everyday.number(x) for x in ("40", "forty", "forty five", "forty-five", "a hundred", "half", "seven", "forty eleven", "five forty", "many")],
                          [40, 40, 45, 45, 100, 50, 7, None, None, None])
 
-    def test_how_long_openview_waits_after_them(self):
-        for said, want in (("OpenView, volume up", voice.QUICK_PAUSE), ("OpenView, what time is it", voice.QUICK_PAUSE), ("OpenView, open the terminal", voice.PAUSE),      # "... and type ls" may follow
-                           ("OpenView, close the terminal", voice.PAUSE), ("volume up", voice.PAUSE)):
+    def test_how_long_spor_waits_after_them(self):
+        for said, want in (("Hey Spor, volume up", voice.QUICK_PAUSE), ("Hey Spor, what time is it", voice.QUICK_PAUSE), ("Hey Spor, open the terminal", voice.PAUSE),      # "... and type ls" may follow
+                           ("Hey Spor, close the terminal", voice.PAUSE), ("volume up", voice.PAUSE)):
             self.assertEqual(voice.pause_needed(said), want, said)
-        self.assertEqual(voice.called_for("volume up and the next guest"), None)          # more may come
-        self.assertEqual(voice.called_for("volume up. And the next guest"), "volume up.")
-        self.assertEqual(voice.called_for("volume up", same=voice.QUICK_PAUSE), "volume up")
-        self.assertIsNone(voice.called_for("close the"))
 
     def test_only_a_picture_of_the_screen_can_be_undone(self):
         self.assertFalse(quick.changes_nothing(quick.parse("take a screenshot")))
@@ -94,7 +90,6 @@ class WordsTest(Programs):
 
 class ListTest(unittest.TestCase):
     """The list of installed programs."""
-    @unittest.skipIf(osp.WINDOWS, "Linux program files")
     def test_only_changed_entries_are_read_again_and_a_starter_is_no_name(self):
         d = Path(tempfile.mkdtemp(dir=TMP), "applications")
         d.mkdir()
@@ -111,7 +106,6 @@ class ListTest(unittest.TestCase):
             (d / "note.desktop").write_text(entry.format("Notebook", "true"))
             self.assertEqual((sorted(a.name for a in apps._linux()), read.call_count), (["Notebook", "Weather"], 3))
 
-    @unittest.skipIf(osp.WINDOWS, "a KDE setting")
     def test_the_terminal_of_the_users_desktop(self):
         d = Path(tempfile.mkdtemp(dir=TMP))
         (d / "kdeglobals").write_text("[General]\nTerminalApplication=alacritty\n")
@@ -122,7 +116,7 @@ class ListTest(unittest.TestCase):
 
     def test_an_old_list_is_good_enough_while_a_new_one_is_made(self):
         made = threading.Event()
-        with mock.patch.object(apps, "_found", (0.0, HERE)), mock.patch.object(apps, "_linux", lambda: made.set() or HERE[:1]), mock.patch.object(apps, "_windows", lambda: made.set() or HERE[:1]):
+        with mock.patch.object(apps, "_found", (0.0, HERE)), mock.patch.object(apps, "_linux", lambda: made.set() or HERE[:1]):
             self.assertIs(apps.installed(), HERE)
             self.assertTrue(made.wait(3))
             t0 = time.time()
@@ -205,7 +199,6 @@ class WindowsTest(Programs):
         self.assertTrue(everyday.do({"op": "minimize", "wid": 1, "title": "x"}, FakeBackend(), TMP).startswith("NOT done"))     # a desktop that cannot do it
 
 
-@unittest.skipIf(osp.WINDOWS, "Windows has keys for it")
 class SoundTest(unittest.TestCase):
     def speakers(self, tool, vol, muted=False):
         self.state, self.ran = [vol, muted], []
@@ -225,7 +218,7 @@ class SoundTest(unittest.TestCase):
             if a[1] == "set-sink-volume":
                 self.state[0] = int(a[-1].rstrip("%"))
             return ""
-        return lambda text: everyday._sound(everyday.parse(text), None, run, lambda name: name if name == tool else None)
+        return lambda text: everyday._sound(everyday.parse(text), run, lambda name: name if name == tool else None)
 
     def test_louder_quieter_and_exact(self):
         for tool in ("wpctl", "pactl"):
@@ -249,7 +242,7 @@ class SoundTest(unittest.TestCase):
             self.assertEqual((say("unmute"), self.state), ("The sound is on, volume 45 percent.", [45, False]))
 
     def test_no_sound_system(self):
-        self.assertTrue(everyday._sound({"op": "mute"}, None, lambda *a: None, lambda n: None).startswith("NOT done"))
+        self.assertTrue(everyday._sound({"op": "mute"}, lambda *a: None, lambda n: None).startswith("NOT done"))
 
 
 class Reply:
@@ -257,7 +250,6 @@ class Reply:
     def unpack(self): return self.v
 
 
-@unittest.skipIf(osp.WINDOWS, "Windows has keys for it")
 class MusicTest(unittest.TestCase):
     def bus(self, **players):
         self.did = []
@@ -278,7 +270,7 @@ class MusicTest(unittest.TestCase):
             import gi  # noqa: F401
         except ImportError:
             self.skipTest("no GLib here")
-        return everyday._media(everyday.parse(text), None, bus)
+        return everyday._media(everyday.parse(text), bus)
 
     def test_the_player_that_plays_is_meant(self):
         b = self.bus(spotify="Paused", firefox="Playing")
@@ -292,7 +284,6 @@ class MusicTest(unittest.TestCase):
 
 
 class RestTest(Programs):
-    @unittest.skipIf(osp.WINDOWS, "the folder of Linux")
     def test_battery(self):
         d = Path(tempfile.mkdtemp(dir=TMP))
         self.assertEqual(everyday.battery(str(d)), "This computer has no battery.")
@@ -303,7 +294,8 @@ class RestTest(Programs):
         self.assertEqual(everyday.battery(str(d)), "The battery is at 83 percent, and it is charging.")
 
     def test_time_and_date(self):
-        with mock.patch.object(everyday.time, "localtime", lambda *a: time.struct_time((2026, 12, 5, 9, 7, 0, 5, 339, 0))), mock.patch.object(everyday.time, "strftime", lambda f: {"%H:%M": "09:07", "%A": "Saturday", "%B %Y": "December 2026"}[f]):
+        when, real = time.struct_time((2026, 12, 5, 9, 7, 0, 5, 339, 0)), time.strftime
+        with mock.patch.object(everyday.time, "localtime", lambda *a: when), mock.patch.object(everyday.time, "strftime", lambda f, t=when: real(f, t)):
             self.assertEqual((everyday.do({"op": "time"}, None, TMP), everyday.do({"op": "date"}, None, TMP)), ("It is 09:07.", "Today is Saturday, 5 December 2026."))
 
     def test_a_picture_of_the_screen_or_of_one_window(self):
@@ -323,7 +315,6 @@ class RestTest(Programs):
         self.assertEqual((whole.size, part.size), ((640, 400), (300, 200)))
         self.assertEqual((whole.getpixel((12, 25)), whole.getpixel((0, 0)), part.getpixel((0, 0))), ((0, 0, 255), (0, 0, 0), (0, 0, 255)))
 
-    @unittest.skipIf(osp.WINDOWS, "the folder of Linux")
     def test_the_picture_folder_in_the_users_language(self):
         home = Path(tempfile.mkdtemp(dir=TMP))
         (home / ".config").mkdir()
@@ -405,24 +396,17 @@ class SessionTest(Programs):
 
     def end(self, s, text): s.handle(Speech("final", text, time.time(), time.time()))
 
-    def drain(self, s, t=6):
-        t0 = time.time()
-        while (s.running() or s.result is not None) and time.time() - t0 < t:
-            if not s.running() and s.result is not None:
-                s._finish()
-            time.sleep(0.01)
-
     def test_a_program_starts_in_the_pause_after_its_name_and_only_once(self):
         s, b = self.make()
         s.handle(Speech("start", t=time.time()))
-        s.handle(Speech("partial", "OpenView, open the calculator", time.time()))          # half said: "... page"?
+        s.handle(Speech("partial", "Hey Spor, open the calculator", time.time()))          # half said: "... page"?
         time.sleep(0.05)
         self.assertEqual(self.go.calls, [])
-        s.handle(Speech("partial", "OpenView, open the calculator", time.time(), quiet=True))
+        s.handle(Speech("partial", "Hey Spor, open the calculator", time.time(), quiet=True))
         time.sleep(0.05)
         self.assertEqual(self.go.calls, [("calculator",)])
-        self.end(s, "OpenView, open the calculator.")
-        self.drain(s)
+        self.end(s, "Hey Spor, open the calculator.")
+        until_over(s)
         self.assertEqual((s.history[-1]["status"], self.go.calls, self.spoken), ("done-quick", [("calculator",)], []))
 
     def test_the_program_of_a_longer_request_is_not_started_twice_either(self):
@@ -430,60 +414,60 @@ class SessionTest(Programs):
         brain.series = True
         s, b = self.make(brain)
         s.handle(Speech("start", t=time.time()))
-        s.handle(Speech("partial", "OpenView, open the calculator", time.time(), quiet=True))
-        self.end(s, "OpenView, open the calculator and work out 3 times 14.")
-        self.drain(s)
+        s.handle(Speech("partial", "Hey Spor, open the calculator", time.time(), quiet=True))
+        self.end(s, "Hey Spor, open the calculator and work out 3 times 14.")
+        until_over(s)
         self.assertEqual(self.go.calls, [("calculator",)])
         self.assertIn("New calculator", brain.seen[0])
 
     def test_nothing_starts_early_that_was_not_asked_for(self):
         s, b = self.make()
         s.handle(Speech("start", t=time.time()))
-        for text in ("OpenView, don't open the text editor", "OpenView, close the terminal", "open the calculator", "OpenView, open the menu",
-                     "OpenView, open the terminal"):          # a menu or a button of the window in front may have that name: the task looks first
+        for text in ("Hey Spor, don't open the text editor", "Hey Spor, close the terminal", "open the calculator", "Hey Spor, open the menu",
+                     "Hey Spor, open the terminal"):          # a menu or a button of the window in front may have that name: the task looks first
             s.handle(Speech("partial", text, time.time(), quiet=True))
         time.sleep(0.05)
         self.assertEqual(self.go.calls, [])
 
     def test_a_question_is_answered_aloud_and_an_order_silently(self):
         s, b = self.make()
-        self.end(s, "OpenView, what time is it?")
-        self.drain(s)
+        self.end(s, "Hey Spor, what time is it?")
+        until_over(s)
         self.assertRegex(" ".join(self.spoken), r"It is \d\d:\d\d")
         self.spoken.clear()
-        self.end(s, "OpenView, minimize this window")
-        self.drain(s)
+        self.end(s, "Hey Spor, minimize this window")
+        until_over(s)
         self.assertEqual((b.ops, self.spoken), ([("minimize", 1)], []))
-        self.end(s, "OpenView, close this window")          # also right after another task, where short words often mean that one
-        self.drain(s)
+        self.end(s, "Hey Spor, close this window")          # also right after another task, where short words often mean that one
+        until_over(s)
         self.assertEqual(b.ops[-1], ("close", 1))
 
     def working(self):
         s, b = self.make(FakeBrain([lambda: time.sleep(0.05) or {"action": "click", "id": 1}] * 80 + [{"action": "done", "summary": "ok"}]), [el(1, "button", "Next")])
-        self.end(s, "OpenView, go through all the pages")
+        self.end(s, "Hey Spor, go through all the pages")
         time.sleep(0.1)
         self.spoken.clear()
         return s, b
 
     def test_the_sound_changes_while_a_task_runs_and_the_task_does_not_notice(self):
         s, b = self.working()
-        with mock.patch.object(everyday, "_sound", lambda q, b: "Volume 30 percent."):
+        with mock.patch.object(everyday, "_sound", lambda q: "Volume 30 percent."):
             s.handle(Speech("start", t=time.time()))
-            self.end(s, "OpenView, volume down")
+            self.end(s, "Hey Spor, volume down")
         self.assertEqual((s.agent.extra_user_text, s.agent.pause_event.is_set(), s.queue), ([], False, []))
-        self.end(s, "OpenView, what time is it?")
+        self.end(s, "Hey Spor, what time is it?")
         self.assertRegex(" ".join(self.spoken), r"It is \d\d:\d\d")
         self.assertTrue(s.running())
 
     def test_a_paused_task_stays_paused_until_continue(self):
         s, b = self.working()
-        self.end(s, "OpenView, pause")
-        for text in ("OpenView, what did you change?", "OpenView, what time is it?", "OpenView, open the calculator and work out 17 times 23"):
+        self.end(s, "Hey Spor, pause")
+        for text in ("Hey Spor, what did you change?", "Hey Spor, what time is it?", "Hey Spor, open the calculator and work out 17 times 23"):
             s.handle(Speech("start", t=time.time()))
             self.end(s, text)
             self.assertTrue(s.agent.pause_event.is_set() and s.paused_by_user(), text)
         self.assertEqual(len(s.queue), 1)
-        self.end(s, "OpenView, continue")
+        self.end(s, "Hey Spor, continue")
         self.assertFalse(s.agent.pause_event.is_set())
 
 

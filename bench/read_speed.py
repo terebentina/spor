@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("browser", nargs="?", default="firefox", choices=["firefox", "chrome"])
@@ -48,8 +48,8 @@ rows = []
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()

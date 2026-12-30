@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 ok = []
 
@@ -23,11 +23,11 @@ def check(name, cond, extra=""):
 PAGE = """<!doctype html><meta charset=utf-8><title>Compose post</title>
 <body style="margin:60px;font:18px sans-serif">
 <div id=box contenteditable=true role=textbox aria-multiline=true aria-label="Post text"
- style="border:1px solid #888;min-height:120px;width:600px;padding:8px"><div>built something i use. OpenView  an old version</div><div>second line</div></div>
+ style="border:1px solid #888;min-height:120px;width:600px;padding:8px"><div>built something i use. Spor  an old version</div><div>second line</div></div>
 <p><button onclick="document.title='added'">Add post</button> <button onclick="document.title='posted'">Post all</button>
 """.encode()
 
-NEW = "built something i use. OpenView \u2014 an open-source voice agent, caf\u00e9 test."
+NEW = "built something i use. Spor \u2014 an open-source voice agent, caf\u00e9 test."
 
 
 class Page(http.server.BaseHTTPRequestHandler):
@@ -45,9 +45,9 @@ sb = Sandbox("rt", 78, kind="wayland").start(fresh=True)
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    os.environ["TANDEM_DATA"] = str(sb.dir / "data")
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
+    os.environ["SPOR_DATA"] = str(sb.dir / "data")
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
@@ -62,7 +62,7 @@ try:
     check("the rich text box is listed as a text field", box is not None and box.role == "entry" and "rich text" in box.states,
           box and (box.role, box.states))
     if box is not None:
-        check("its text is its value, line by line", (box.value or "") == "built something i use. OpenView an old version\nsecond line", repr(box.value))
+        check("its text is its value, line by line", (box.value or "") == "built something i use. Spor an old version\nsecond line", repr(box.value))
 
     def ids(obs):
         return {m.group(2): int(m.group(1)) for m in re.finditer(r"\[(\d+)\] [a-z ]+? '([^']+)'", obs)}

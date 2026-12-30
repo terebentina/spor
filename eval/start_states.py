@@ -1,7 +1,7 @@
 import json, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, ".")
-from tandem.evalrun import PageServer, ground_truth
+from spor.evalrun import PageServer, ground_truth
 ts = json.load(open("eval/heldout2/tasks.json")); ts = ts.get("tasks", ts) if isinstance(ts, dict) else ts
 bad, harm, types, keys = [], [], {}, set()
 for t in ts:

@@ -23,7 +23,7 @@ Eight seen tasks were done twice with the same code. Once the model was asked wh
 only when it stood still. Both ways did all eight right. The mean was 13.8 s against 15.6 s, and asking early was faster in 5 of 8.
 Eight tasks are too few to call that proven.
 
-Most of what is left is the model itself: in those runs it took about ten of the fourteen seconds. OpenView cannot make a service
+Most of what is left is the model itself: in those runs it took about ten of the fourteen seconds. Spor cannot make a service
 answer faster. It can ask less often, ask sooner and ask for less, and that is what the changes above do.
 
 ## What was tried and not kept

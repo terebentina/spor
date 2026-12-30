@@ -1,4 +1,4 @@
-"""Fields that are scrolled out of sight in a Qt 6 window (most of KDE): OpenView has to scroll to them, not click where they would be.
+"""Fields that are scrolled out of sight in a Qt 6 window (most of KDE): Spor has to scroll to them, not click where they would be.
 Run: scripts/contained.sh -- dbus-run-session -- .venv/bin/python tests/panes.py [shots_dir]    (needs designer6, from qt6-tools)"""
 import os
 import shutil
@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 if not shutil.which("designer6"):
     sys.exit("this test needs designer6 (Arch: qt6-tools)")
@@ -33,9 +33,9 @@ b = None
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem import vision
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
+    from spor import vision
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -75,7 +75,7 @@ try:
     brain = Brain(want.items())
     agent = Agent(b, brain, home=str(sb.home), options=Options(speed="fast"), on_confirm=lambda d, a: True)
     agent.run("fill in the settings")
-    from tandem import a11y
+    from spor import a11y
     now = {e.name: a11y.read_value(e) or e.value for e in b.snapshot() if e.win.startswith("Long settings") and e.role in ("text", "entry", "spin button")}
     for k, v in want.items():
         check(f"{k} holds what was typed", (now.get(k) or "").strip() == v, repr(now.get(k)))

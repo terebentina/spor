@@ -1,7 +1,7 @@
 """M0: can the local model find UI targets? Raw pixel pointing vs picking an a11y id."""
 import base64, json, re, sys, time, urllib.request
 sys.path.insert(0, ".")
-from tandem.a11y import snapshot
+from spor.a11y import snapshot
 
 OLLAMA = "http://127.0.0.1:11436"
 MODEL = sys.argv[2] if len(sys.argv) > 2 else "qwen3.5:4b"

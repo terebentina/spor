@@ -3,27 +3,26 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tandem-desktop"
+name = "spor-desktop"
 version = "0.3.0"
-description = "OpenView: a voice agent that works your desktop (KDE Plasma on Wayland, Windows 10 and 11) with a local model: it checks its own work and can undo file changes."
+description = "Spor: a voice agent that works your desktop (KDE Plasma on Wayland, X11) with a local model: it checks its own work and can undo file changes."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
-license-files = ["LICENSE", "tandem/silero_vad.LICENSE.txt"]
-authors = [{ name = "Muhammad Faiq Khan" }]
-keywords = ["computer-use", "voice", "agent", "kde", "wayland", "windows", "accessibility", "local-llm"]
+license-files = ["LICENSE", "spor/silero_vad.LICENSE.txt"]
+authors = [{ name = "Dan Caragea" }, { name = "Muhammad Faiq Khan" }]
+keywords = ["computer-use", "voice", "agent", "kde", "wayland", "accessibility", "local-llm"]
 # PyGObject, GStreamer, GTK 3 and gtk-layer-shell come from the distribution (see README)
-dependencies = ["numpy", "pillow", "comtypes>=1.4.8; sys_platform == 'win32'"]
+dependencies = ["numpy", "pillow"]
 
 [project.optional-dependencies]
-voice = ["onnxruntime>=1.20", "sounddevice>=0.5; sys_platform == 'win32'"]     # onnxruntime also reads text in pictures
+voice = ["onnxruntime>=1.20"]     # onnxruntime also reads text in pictures
 phone = ["segno>=1.6", "cryptography>=42"]
 claude = ["anthropic>=0.80"]     # only for Claude models (Anthropic's own SDK)
 live = ["google-genai>=3.0"]     # only for --model live (the screen as a live video, Gemini Live)
 
 [project.scripts]
-openview = "tandem.cli:main"
-tandem = "tandem.cli:main"     # the old name
+spor = "spor.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tandem"]
+packages = ["spor"]

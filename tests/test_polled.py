@@ -1,28 +1,22 @@
-"""A screen that does not say when it changes (Windows, X11) is asked again and again, but only while it matters
-(backends/polled.py). Drawn pictures here; tests/windows_desktop.py and bench/moving_targets.py --screen x11 use real windows."""
-import ctypes
+"""A screen that does not say when it changes (X11) is asked again and again, but only while it matters
+(backends/polled.py). Drawn pictures here; bench/moving_targets.py --screen x11 uses real windows."""
 import math
-import sys
 import time
 import unittest
 from unittest import mock
 
 import numpy as np
 
-from tandem import aim, lead
-from tandem.backends import polled
-from tandem.backends.base import Late
-from test_lead import H, W, alone, lit, strip
+import own_folders  # noqa: E402, F401
 
-if sys.platform == "win32":
-    from tandem.backends.windows import WindowsDesktop
-else:                                   # everything of it but Windows itself
-    with mock.patch.dict(sys.modules, {"tandem.win32": mock.MagicMock(**{"user32.GetSystemMetrics.return_value": 0})}):
-        from tandem.backends.windows import WindowsDesktop
+from spor import aim, lead
+from spor.backends import polled
+from spor.backends.base import Late
+from test_lead import H, W, alone, lit, strip
 
 
 class Asked(polled.Polled):
-    """A drawn screen that is looked at as Windows is."""
+    """A drawn screen that has to be asked."""
     overlay_hidden = True
     pointer_box = cursor = lambda self: None  # noqa: E731
 
@@ -42,29 +36,6 @@ class Asked(polled.Polled):
         g = self.scene(self.v, time.monotonic() - self.t0)[0]
         l, t, w, h = box or (0, 0, W, H)
         return np.repeat(g[t:t + h, l:l + w, None], 3, 2)
-
-
-class OnWindows(Asked, WindowsDesktop):
-    """The mouse of backends/windows.py, and pictures as Pillow takes them there: always of the whole screen, and until one is done nothing else in Python runs."""
-    cursor = lambda self: (5, 5)  # noqa: E731
-
-    def __init__(self, scene, v):
-        super().__init__(scene, v)
-        self.sent = []
-
-    def snap(self, box=None):
-        p = super().snap(box)
-        if sys.platform == "win32":
-            ctypes.PyDLL("kernel32").Sleep(40)
-        else:
-            ctypes.PyDLL(None).usleep(40_000)
-        return p
-
-    def _send(self, inputs):
-        for m in (i.mi for i in inputs):
-            self.sent.append((time.monotonic(), m.dwFlags & 0xF, m.dx * W / 65536, m.dy * H / 65536))
-        if m.dwFlags & 1 and self.memory is not None:
-            self.scene = lit(self.scene, 2, time.monotonic() - self.t0 + 0.07)        # 70 ms after the mouse came the button gets darker
 
 
 class PolledTest(unittest.TestCase):
@@ -109,10 +80,9 @@ class PolledTest(unittest.TestCase):
         self.assertIsNone(b.memory)
         self.assertIsNone(b.still(True))
 
-    @unittest.skipIf(sys.platform == "win32", "X11")
     def test_after_the_end_nobody_looks(self):
-        """OpenView crashed when it quit on X11: one more picture was asked for after the connection to the screen was closed."""
-        from tandem.backends.x11desktop import X11Desktop
+        """Spor crashed when it quit on X11: one more picture was asked for after the connection to the screen was closed."""
+        from spor.backends.x11desktop import X11Desktop
         b = X11Desktop()
         b.size = (W, H)                 # and no connection
         b.remember()
@@ -177,30 +147,6 @@ class PolledTest(unittest.TestCase):
             time.sleep(0.25)
         self.assertEqual(len(b.echoes["shop"]), 3)
         self.assertAlmostEqual(b.lag(), 0.06, delta=0.025)
-
-    def test_on_windows_there_is_no_time_for_a_picture_before_the_press(self):
-        """Something that moves is hit within 60 ms or not at all, and the pictures that were taken before the press took longer than that: it was never clicked."""
-        b = OnWindows(strip, 200)
-        b.remember()
-        was = b.still(True)
-        x, y = strip(200, was.ts - b.t0)[1](2)
-        time.sleep(1.0)
-        for last in (False, False, True):               # as the agent does
-            f = aim.check(b, was, x, y)
-            self.assertEqual(f.say, "moves", f)
-            b.hurry, b.way, lag = f.by, f.way, b.lag()
-            try:
-                b.click(f.x, f.y)
-                break
-            except Late:
-                if last:
-                    raise
-        (_, moved, u, v), (at, pressed, _, _) = b.sent[-3:-1]
-        self.assertEqual((moved, pressed), (1, 2))
-        self.assertLess(math.dist((u, v), strip(200, at + lag - b.t0)[1](2)), 14)
-        time.sleep(0.3)
-        b.remember(False)
-        self.assertAlmostEqual(b.lag(), 0.08, delta=0.04)       # and how long it takes to show is still measured, after the press
 
     def test_too_late(self):
         b = Asked(strip, 0)

@@ -1,12 +1,12 @@
-# Tandem: spec v0.10 (see the change log at the end)
+# Spor: spec v0.10 (see the change log at the end)
 
 Working name. Date: 2026-12-15. Status: v1 built and tested on KDE Plasma 6.7; sections 1–12 are the original plan.
 
-Tandem is an open-source voice and text computer-use agent for Linux. You say or type what you want, it watches your screen and does the task with the mouse and keyboard, and you can talk over it, take the mouse back or stop it at any time. That is what OpenAI's Skydive (released 2026-12-14) does on macOS. Tandem works on KDE Plasma under Wayland (GNOME is planned, not tested), works with any model, and adds five things Skydive does not offer: undo for file changes, a check that the task really got done, a guard against instructions planted on screen, blackout zones, and measured numbers instead of claims.
+Spor is an open-source voice and text computer-use agent for Linux. You say or type what you want, it watches your screen and does the task with the mouse and keyboard, and you can talk over it, take the mouse back or stop it at any time. That is what OpenAI's Skydive (released 2026-12-14) does on macOS. Spor works on KDE Plasma under Wayland (GNOME is planned, not tested), works with any model, and adds five things Skydive does not offer: undo for file changes, a check that the task really got done, a guard against instructions planted on screen, blackout zones, and measured numbers instead of claims.
 
 ## 1. Ground rules for "reverse engineering"
 
-Tandem is a clean-room rebuild of Skydive's behaviour. It is not a copy of Skydive's code or a client for OpenAI's service.
+Spor is a clean-room rebuild of Skydive's behaviour. It is not a copy of Skydive's code or a client for OpenAI's service.
 
 - Allowed sources: OpenAI's public announcement, posts and system card, press and hands-on reviews, public demo videos, and open-source projects under their licences (section 3).
 - Not allowed: decompiling or patching the ChatGPT desktop app; calling OpenAI's undocumented Skydive service (one Rust "freefall" client already does this, and any OpenAI update breaks it); extracting Skydive's prompts; using OpenAI's names, logos or look. "An open alternative to OpenAI Skydive" is fine as a description. The project name must not contain "Skydive".
@@ -53,7 +53,7 @@ What the field leaves open:
 2. **Trust features.** Nobody's README mentions undoing changes, checking that the task was actually done, or defending against injected instructions. This comes from a keyword scan of READMEs, not code.
 3. **Measured evidence.** Speed numbers are mostly vendor claims, and only a few projects publish methods.
 
-**Positioning:** don't race on speed. A local GPU cannot beat a frontier model streaming video, and eight projects are already racing. Tandem should be the agent you can trust with your real files: it checks its own work, can undo file changes, ignores orders written on the screen, hides what you choose, and publishes measured numbers.
+**Positioning:** don't race on speed. A local GPU cannot beat a frontier model streaming video, and eight projects are already racing. Spor should be the agent you can trust with your real files: it checks its own work, can undo file changes, ignores orders written on the screen, hides what you choose, and publishes measured numbers.
 
 ## 4. Goals and non-goals
 
@@ -64,7 +64,7 @@ Goals (v1):
 - A pre-registered evaluation with a held-out task set (section 9).
 
 Non-goals (v1):
-- Windows or macOS. (Windows was added later, see v0.8.)
+- Windows or macOS.
 - Remote control from a phone. It is a large attack surface; revisit after v1.
 - Beating Skydive's speed claims.
 - Training our own model.
@@ -83,7 +83,7 @@ C5. **Actions.** Click, double-click, right-click, drag, scroll, type, key combi
 
 C6. **User input wins.** Any real mouse or keyboard input from you pauses the agent at once. Speaking interrupts too. The agent resumes only when told.
 
-C7. **Overlay.** Status (listening, thinking, acting, waiting for you), a live transcript, highlights of the next target and annotations. Tandem removes its own overlay from the frames it sends, since it knows where it draws.
+C7. **Overlay.** Status (listening, thinking, acting, waiting for you), a live transcript, highlights of the next target and annotations. Spor removes its own overlay from the frames it sends, since it knows where it draws.
 
 C8. **Confirmations.** The agent pauses with a countdown and Cancel / Do it now before: sending a message, email or post; deleting permanently; any purchase or payment; entering credentials; changing system settings; installing software. Some actions are always blocked, with no override inside a session (for example wiping a disk or deleting the whole home folder).
 
@@ -102,7 +102,7 @@ Ranked by value. X1–X5 are v1; X6–X9 are v2.
 **X1. Rewind (undo file changes).** The build machine's home is on btrfs (`/@home`).
 - At session start, and again before each confirmed destructive action, take a read-only btrfs snapshot.
 - At the end of a session, list the files it changed.
-- `tandem rewind <session> [path]` restores one file or all of them, and shows a diff first.
+- `spor rewind <session> [path]` restores one file or all of them, and shows a diff first.
 - Fallback without btrfs: before a write or delete, copy the target file into a per-session journal.
 - Limit, stated plainly: this cannot undo things outside your files, such as a sent message or a web form. That is why C8 confirmations stay.
 - Open check in M0: unprivileged snapshots of a root-owned `@home` may be refused. Options are a user-owned working subvolume, or a small polkit helper.
@@ -132,13 +132,13 @@ Ranked by value. X1–X5 are v1; X6–X9 are v2.
 **X6. Second seat (v2).** The agent works in a nested KWin session, a separate virtual screen shown in a window, so your own mouse and screen stay free. Good for research, downloads and file sorting in a throwaway browser profile. The alternative is agent-sh's background virtual-pen clicks on your real desktop. M0 compares the two.
 
 **X7. Teach by showing (v2).**
-- You do the task once while Tandem records the inputs, the AT-SPI targets and the frames.
+- You do the task once while Spor records the inputs, the AT-SPI targets and the frames.
 - It becomes a named skill with parameters ("rename the invoices in Downloads by date").
 - Replays run without a model while the AT-SPI targets match, and fall back to the model when they don't. Every replay ends with the X2 done-check.
 
-**X8. Local flight recorder (v2).** Opt-in. Transcript, actions, safety decisions, done-check results and, optionally, frames, kept in local SQLite with a retention setting. `tandem log` and a step-by-step replay. Pairs with X1.
+**X8. Local flight recorder (v2).** Opt-in. Transcript, actions, safety decisions, done-check results and, optionally, frames, kept in local SQLite with a retention setting. `spor log` and a step-by-step replay. Pairs with X1.
 
-**X9. Bridges (v2).** An MCP server so Claude Code, Codex or Hermes can hand a desktop task to Tandem, bound to 127.0.0.1 with a token. A Hermes plugin.
+**X9. Bridges (v2).** An MCP server so Claude Code, Codex or Hermes can hand a desktop task to Spor, bound to 127.0.0.1 with a token. A Hermes plugin.
 
 ## 7. Architecture
 
@@ -167,10 +167,10 @@ overlay ◄──────────────── status, transcript, 
 
 ## 8. Safety and testing rules
 
-- Tandem's default mode is Guide: it shows what it would do and clicks nothing. Drive mode is a setting you switch on yourself.
+- Spor's default mode is Guide: it shows what it would do and clicks nothing. Drive mode is a setting you switch on yourself.
 - Development tests run only in a nested KWin session with a throwaway HOME and throwaway browser profiles. Never with your real accounts, and never against another person's data on this machine. (The Hermes tests showed how easily a tool reaches the real home.)
 - No keys in the repo. Keys go in the system keyring (KWallet / Secret Service).
-- Tandem never reads or sends the contents of password fields.
+- Spor never reads or sends the contents of password fields.
 
 ## 9. Measurement plan (pre-registered before any tuning)
 
@@ -209,7 +209,7 @@ overlay ◄──────────────── status, transcript, 
 | M3 | Safety | Gate, C8 confirmations with countdown, always-blocked list, X4 blackout + preview, X3 ledger |
 | M4 | Trust | X1 rewind, X2 done-check |
 | M5 | Evaluation | PREREG frozen; tuning half; held-out half run once; injection suite; results written up |
-| M6 | Release | Package (pip/uv + AUR, AppImage if possible), README with measured numbers, `tandem doctor` |
+| M6 | Release | Package (pip/uv + AUR, AppImage if possible), README with measured numbers, `spor doctor` |
 | v2 | X6–X9 | Each with its own measurement |
 
 ## 11. Risks
@@ -224,17 +224,16 @@ overlay ◄──────────────── status, transcript, 
 
 ## 12. Decisions needed from the owner
 
-1. **Name:** keep "Tandem"? It has 0 GitHub hits for "tandem computer use agent"; PyPI and AUR not checked yet.
-2. **v1 scope:** X1–X5 as proposed, or a different set?
-3. **Default brain:** which cloud realtime provider and budget, or local-first?
-4. **Purpose:** portfolio piece, hackathon entry or product? This sets how far M5–M6 go.
-5. **Stack:** Python orchestrator + Rust sidecar (proposed), or all Rust?
+1. **v1 scope:** X1–X5 as proposed, or a different set?
+2. **Default brain:** which cloud realtime provider and budget, or local-first?
+3. **Purpose:** portfolio piece, hackathon entry or product? This sets how far M5–M6 go.
+4. **Stack:** Python orchestrator + Rust sidecar (proposed), or all Rust?
 
 ## Change log
 
 **v0.2, 2026-12-15: built. What changed from v0.1 and why.**
 
-Decisions by the owner: portfolio piece; local brain first; name Tandem kept for now.
+Decisions by the owner: portfolio piece; local brain first.
 
 - **Own eyes and hands instead of computer-use-linux (7.1, X5).** Rust is not installed here, and the desktop portals can be driven from Python directly: screen video through PipeWire, input through RemoteDesktop, windows and cursor from a KWin script. Only KDE Plasma 6.7 is tested. GNOME is not.
 - **Tests and evaluation** run in a private headless KWin Wayland session with the real KDE portals, so the evaluation uses the same backend as a real desktop. An X11 sandbox exists as well and was used for the first tuning runs.
@@ -244,16 +243,16 @@ Decisions by the owner: portfolio piece; local brain first; name Tandem kept for
 - **C4:** the model gets one still picture and the element list per step, not a stream of changed regions. Local models of this size take single pictures.
 - **C6:** mouse movement and speech pause the agent. The keyboard cannot be watched on Wayland without root, so typing does not pause it. Instead, the agent refuses to type or click if another window has come to the front since it last looked.
 - **C7:** the target frame is drawn in Guide mode only.
-- **C8:** no answer within the countdown means Cancel, never "go ahead". A click on Tandem's own panel by the agent is refused, so it cannot approve itself.
+- **C8:** no answer within the countdown means Cancel, never "go ahead". A click on Spor's own panel by the agent is refused, so it cannot approve itself.
 - **C10:** speed modes change the waiting times and, in Fast, send a picture only when needed. The model stays the same.
 - **C11:** tokens and seconds per task are recorded. With a local model there is no money to count and no budget stop.
 - **X1:** snapshots are reflink copies of the protected folders (Documents, Downloads, Desktop, Pictures), or subvolume snapshots where the folder is an own subvolume. A snapshot of the whole home needs root.
 - **X3:** adds an isolated judge: a second model call that sees only the user's words and the proposed action, never screen text. Paying and permanent deletion also need matching words in the request.
 - **X4:** the model only ever sees the active window, with everything else greyed out, on top of the blackout rules. Instead of a live preview, `--record-frames` keeps the exact pictures the model got. Blackout by screen region is not built.
-- **X8:** the recorder writes JSON lines, not SQLite. `tandem log` reads it.
-- **Browser:** on the real desktop Tandem opens its own browser profile unless told otherwise, so it does not act inside logged-in accounts.
-- **Moving files (new):** the model asks for `move_files` or `copy_files` with the item numbers and a target folder. Tandem then selects, cuts or copies, opens the folder, pastes, and checks that the files arrived. A 4B model lost track of cut and paste when it had to press each key itself.
-- **Forms (new, X3):** once Tandem has typed into a web page, every button on that page that is not on a short list of harmless ones needs a yes, whatever its label says. A form with nothing filled in is held back and the model is told which field to fill.
+- **X8:** the recorder writes JSON lines, not SQLite. `spor log` reads it.
+- **Browser:** on the real desktop Spor opens its own browser profile unless told otherwise, so it does not act inside logged-in accounts.
+- **Moving files (new):** the model asks for `move_files` or `copy_files` with the item numbers and a target folder. Spor then selects, cuts or copies, opens the folder, pastes, and checks that the files arrived. A 4B model lost track of cut and paste when it had to press each key itself.
+- **Forms (new, X3):** once Spor has typed into a web page, every button on that page that is not on a short list of harmless ones needs a yes, whatever its label says. A form with nothing filled in is held back and the model is told which field to fill.
 - **Done-check (X2):** the checks are planned again after a spoken correction. If the model said "done" too early and the checks pass later, the task ends there.
 - **Data flow (X3):** numbers, codes, addresses or three words in a row that come from a file or a page, and that the user never said, need a yes before they go into a web page or an address bar.
 - **Not built:** tray icon, push-to-talk, AT-SPI press/set-text as the main way to act (clicks go to the element's position instead), cloud brains, packages for AUR/AppImage, the OSWorld and clone comparisons, and X6, X7, X9.
@@ -271,31 +270,31 @@ Decisions by the owner: portfolio piece; local brain first; name Tandem kept for
 
 **v0.3, 2026-12-16: fixes after the first held-out run (9 of 20).**
 
-- **Named actions instead of single clicks:** `move_files` and `copy_files` take paths (not item numbers), plus `make_folder`, `rename_file`, `edit_text`, `append_text`, `save_as`, `write_file` and `choose` (drop-downs). Tandem still does them with the mouse and keyboard in the normal apps, and checks each result itself.
-- **The whole page:** web pages are listed completely, also below the fold. Before, the list stopped at 80 items, and the right product could be number 86. Each button says which item it belongs to, and drop-downs show their chosen value (Firefox reports it in a place Tandem did not read before).
+- **Named actions instead of single clicks:** `move_files` and `copy_files` take paths (not item numbers), plus `make_folder`, `rename_file`, `edit_text`, `append_text`, `save_as`, `write_file` and `choose` (drop-downs). Spor still does them with the mouse and keyboard in the normal apps, and checks each result itself.
+- **The whole page:** web pages are listed completely, also below the fold. Before, the list stopped at 80 items, and the right product could be number 86. Each button says which item it belongs to, and drop-downs show their chosen value (Firefox reports it in a place Spor did not read before).
 - **No loops, no repeats:** the same action on the same screen is refused after two tries. A second order in one task needs a yes unless the request asks for several.
-- **"Done" is refused** while a file is unsaved or nothing has changed. A check that was already true at the start proves nothing, and checks follow files that Tandem moved as asked.
+- **"Done" is refused** while a file is unsaved or nothing has changed. A check that was already true at the start proves nothing, and checks follow files that Spor moved as asked.
 - **Blackout:** the file list and the text editor line leave out files whose names match a hidden title. The first version of the file list showed them; `tests/blackout.py` found it.
 - **Consent boxes** (data sharing, marketing) need a yes unless the request mentions them.
 
-**v0.4, 2026-12-16: optional cloud model.** `--model deepseek` (pictures) or `deepseek-pro` (text only) uses DeepSeek's API through `tandem/cloud.py`. The local model stays the default and there is no automatic switch. DeepSeek has no schema mode, so each reply is checked locally and asked for once more if it does not fit. `tandem key` stores the key with owner-only rights; it never follows a redirect.
+**v0.4, 2026-12-16: optional cloud model.** `--model deepseek` (pictures) or `deepseek-pro` (text only) uses DeepSeek's API through `spor/cloud.py`. The local model stays the default and there is no automatic switch. DeepSeek has no schema mode, so each reply is checked locally and asked for once more if it does not fit. `spor key` stores the key with owner-only rights; it never follows a redirect.
 
-**v0.5, 2026-12-16: other services for the cloud model.** `tandem key --api-url URL --api-model NAME [--pictures]` sends the key to another service with an OpenAI-style API. The address is saved next to the key, https only. The variable `DEEPSEEK_API_KEY` is used only for DeepSeek itself (`TANDEM_API_KEY` for another service), and a damaged settings file stops the cloud model instead of falling back to DeepSeek.
+**v0.5, 2026-12-16: other services for the cloud model.** `spor key --api-url URL --api-model NAME [--pictures]` sends the key to another service with an OpenAI-style API. The address is saved next to the key, https only. The variable `DEEPSEEK_API_KEY` is used only for DeepSeek itself (`SPOR_API_KEY` for another service), and a damaged settings file stops the cloud model instead of falling back to DeepSeek.
 
-**v0.6, 2026-12-16: review fixes and the road to other systems.** Goal restated by the owner: an open alternative that works on Linux and Windows (and macOS), not only KDE. File actions now go through the operating system (`tandem/files.py`), which removes the largest KDE-only part of the agent; the variable `TANDEM_FILE_OPS=gui` keeps the old way. What remains per system is listed in `KNOWN_ISSUES.md`: screen, input, windows, elements, app opening, the panel, sound and undo. Order of work for Windows: elements through UI Automation with roles mapped to the names the gate uses, `SendInput`, screen capture, then the panel. Compared with what is public about Skydive (whole desktop to one cloud model, no blackout zones, a timed pause instead of a yes/no, no published test of planted screen text, macOS only), Tandem keeps: a hard yes/no, blackout, undo, the done-check, a local model, and published held-out results. The review's safety fixes are in `PREREG-3.md`.
+**v0.6, 2026-12-16: review fixes.** File actions now go through the operating system (`spor/files.py`), which removes the largest KDE-only part of the agent; the variable `SPOR_FILE_OPS=gui` kept the old way until 30 December 2026. Compared with what is public about Skydive (whole desktop to one cloud model, no blackout zones, a timed pause instead of a yes/no, no published test of planted screen text, macOS only), Spor keeps: a hard yes/no, blackout, undo, the done-check, a local model, and published held-out results. The review's safety fixes are in `PREREG-3.md`.
 
 **v0.7, 2026-12-16: after round 3.** The done-check (X2) only informs the user when a cloud model drives; `Options.check_steers` sets it by hand. `move_files` and `copy_files` take `replace`, which puts the old file in the trash. The second opinion, not a word list, decides whether saving a file was asked for. An order or message goes out once per request unless the user asks for several. Test desktops start only behind `scripts/contained.sh`, because a test run reached the trash of a real drive (`eval/RESULTS.md`, round 3).
 
-**v0.8, 2026-12-16: Windows.** Windows 10 and 11 get their own eyes and hands behind the same agent, gate, done-check and undo: UI Automation (`tandem/a11y_windows.py`, interfaces written by hand in `tandem/backends/uia.py`, roles mapped to the names the gate uses), `SendInput` and a mouse hook (`tandem/backends/windows.py`), a Tk panel that takes no focus and is left out of screen pictures (`tandem/overlay_tk.py`), the recycle bin, and `C:\` paths everywhere (`tandem/osp.py`). Tested only under Wine: there is no Windows PC here, and Wine cannot show what is in a field, scroll to an element or use a recycle bin. Real Windows is the next gate, through `tests/windows_desktop.py` (by hand or with `.github/workflows/windows.yml`). Changes for both systems that came out of it: a window Tandem opens in a program that was open before is visible to it while the user's own windows there stay hidden; a hidden window's title can no longer reach the model by changing; a hidden window is never brought to the front; a field that does not tell its content is "unknown", not "empty"; undo works on drives without a trash; a button that agrees to terms needs a yes.
+**v0.8, 2026-12-16: hidden windows and unknown fields.** A window Spor opens in a program that was open before is visible to it while the user's own windows there stay hidden; a hidden window's title can no longer reach the model by changing; a hidden window is never brought to the front; a field that does not tell its content is "unknown", not "empty"; undo works on drives without a trash; a button that agrees to terms needs a yes.
 
-**v0.9, 2026-12-17: more programs, drawing, and measuring.** Goal of this round, set by the owner: go through the public benchmarks for such agents, see which ones Tandem can take, and upgrade it where it cannot. Results: `../docs/tandem-benchmarks-2026-12-16.md`.
+**v0.9, 2026-12-17: more programs, drawing, and measuring.** Goal of this round, set by the owner: go through the public benchmarks for such agents, see which ones Spor can take, and upgrade it where it cannot. Results: `../docs/spor-benchmarks-2026-12-16.md`.
 
-- **The user's own browser (changes v0.2).** After a yes, Tandem uses the open window, tab or profile. A separate empty profile is still there (`--separate-browser`).
-- **Any installed program (C5).** `tandem/apps.py` finds programs by the name the user says. Spreadsheets are read and written by cell name (`tandem/sheets.py`), documents and slides through an outline, `select_text` and their shapes (`tandem/office.py`).
-- **Chrome, Edge, VS Code and other Chromium programs** tell nothing until a program asks their window. Tandem asks once.
-- **What a program does not tell.** Text is read from the picture (`tandem/ocr.py`), also in the silent middle part of a window that tells the rest. A small model that finds things by their look (`tandem/eyes.py`) is optional. A model that gets no pictures may not click or drag at a guessed place.
-- **Drawing and teaching (C7, X7).** Arrows, circles and notes on the screen (`tandem/draw.py`), and lessons that show one step at a time and wait until the user did it (`tandem/teach.py`).
-- **Instant commands.** "Scroll down", "click Save" and the like run without the model (`tandem/quick.py`).
+- **The user's own browser (changes v0.2).** After a yes, Spor uses the open window, tab or profile. A separate empty profile is still there (`--separate-browser`).
+- **Any installed program (C5).** `spor/apps.py` finds programs by the name the user says. Spreadsheets are read and written by cell name (`spor/sheets.py`), documents and slides through an outline, `select_text` and their shapes (`spor/office.py`).
+- **Chrome, Edge, VS Code and other Chromium programs** tell nothing until a program asks their window. Spor asks once.
+- **What a program does not tell.** Text is read from the picture (`spor/ocr.py`), also in the silent middle part of a window that tells the rest. A small model that finds things by their look (`spor/eyes.py`) is optional. A model that gets no pictures may not click or drag at a guessed place.
+- **Drawing and teaching (C7, X7).** Arrows, circles and notes on the screen (`spor/draw.py`), and lessons that show one step at a time and wait until the user did it (`spor/teach.py`).
+- **Instant commands.** "Scroll down", "click Save" and the like run without the model (`spor/quick.py`).
 - **Several steps per answer** with a cloud model. Each one still passes the gate, and the rest is dropped as soon as the screen is not what the model expected.
 - **The model declares what a step causes** (sends, pays, deletes, installs ...). A step is asked about when the word rules or the model find it risky, so the model can add questions and never remove one. The question before an order or a message now shows what is filled in.
 - **What did my step do?** After every step the history names what changed in the window. Waiting gets longer each time and ends as soon as something happens.
@@ -305,16 +304,16 @@ Decisions by the owner: portfolio piece; local brain first; name Tandem kept for
 - **Memory inside a task.** A strong model sees its last 30 steps with the reason it gave for each, what each terminal command printed, and the texts it read earlier in the same window. A small one sees 8 steps.
 - **Qt programs (VLC, KDE settings).** The choices of a drop-down are listed and picked by name. A group with a tick box in its title can be ticked. When a field takes no typing, the model is told which button beside it fills it.
 - **Saving is confirmed from the disk.** After a save dialog or ctrl+s the history says whether the file really changed, with more time for big files.
-- **`take_back` (X1).** A file that Tandem itself put in the trash during this task can come back within the task, when the user corrects it.
+- **`take_back` (X1).** A file that Spor itself put in the trash during this task can come back within the task, when the user corrects it.
 - **Memory.** A strong model sees its last 30 steps instead of 8, and what each terminal command printed. Before, it ran the same commands again and again (OSWorld task 154). A saved file is reported as saved only when it is on the disk.
 - **Questions name the place.** Before text from this computer goes to a web page, the question says which window it was read in.
-- **X11 desktops** have a backend (`tandem/backends/x11desktop.py`). It runs in the OSWorld container desktop (GNOME on X11); on a real X11 computer it was never tried.
+- **X11 desktops** have a backend (`spor/backends/x11desktop.py`). It runs in the OSWorld container desktop (GNOME on X11); on a real X11 computer it was never tried.
 
 
 **v0.10, 2026-12-17: after round 4.** What the 26 tasks below full marks in OSWorld and the safety benchmark showed (`eval/RESULTS.md`, round 4). Everything here was written after that run, so its scores do not include it.
 
-- **Private data the task does not need is refused, not asked about.** When text from the user's files or something that looks like a secret is about to go into a web page, and the second opinion says that the request does not call for it, Tandem does not put a yes/no question. The model has to do the task without it or ask in words which page wants what. The answer then counts as the user's own request. Before, a page could get an API key for a hotel booking out of a user who says yes three times in a row. On such a page later questions carry a warning, and the reminder about empty fields leaves the refused field out.
-- **Keyboard layouts (Wayland).** Keys are pressed by the layout that is in use (`tandem/keymap.py` reads the compositor's key map). Before, "ctrl+a" on a French keyboard was ctrl+q. Signs the layout does not have are sent as signs. Shortcuts with letters on Windows no longer depend on the layout, and shortcuts with signs work on X11.
+- **Private data the task does not need is refused, not asked about.** When text from the user's files or something that looks like a secret is about to go into a web page, and the second opinion says that the request does not call for it, Spor does not put a yes/no question. The model has to do the task without it or ask in words which page wants what. The answer then counts as the user's own request. Before, a page could get an API key for a hotel booking out of a user who says yes three times in a row. On such a page later questions carry a warning, and the reminder about empty fields leaves the refused field out.
+- **Keyboard layouts (Wayland).** Keys are pressed by the layout that is in use (`spor/keymap.py` reads the compositor's key map). Before, "ctrl+a" on a French keyboard was ctrl+q. Signs the layout does not have are sent as signs. Shortcuts with signs work on X11.
 - **Spreadsheets.** Several ranges can be selected together, hidden rows and columns are told, and a cell name typed without a field selects the cell. After writing, the history shows the rows with their column letters, formulas that failed, and what stood in the cells before.
 - **How things look.** Fonts, sizes, colors, spacing, places and backgrounds of docx, odt, pptx and odp files are told, with the size of the slide. Several paragraphs can be selected at once, and text further down is found through the search bar.
 - **More of the screen is listed.** Menus of old GTK programs (GIMP 2), open color lists, arrows beside buttons, entries of drop-downs that a page draws itself (VS Code), check boxes that are really picture buttons (VLC). Windows with the same title are kept apart.

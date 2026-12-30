@@ -139,7 +139,7 @@ base = Image.new("RGBA", (W, H), BG + (255,))
 base.alpha_composite(shadow)
 d = ImageDraw.Draw(base)
 d.rounded_rectangle((PX - 14, PY - 14, PX + PH_W + 14, PY + PH_H + 14), 58, fill=(20, 20, 24))      # phone body
-d.text((DX, DY + DH + 22), "Your PC  ·  OpenView's test desktop, real model (DeepSeek V4.1 Flash)", font=F_SMALL, fill=DIM)
+d.text((DX, DY + DH + 22), "Your PC  ·  Spor's test desktop, real model (DeepSeek V4.1 Flash)", font=F_SMALL, fill=DIM)
 d.text((PX - 14, PY + PH_H + 30), "Simulated phone (Chrome at phone size)", font=F_SMALL, fill=DIM)
 base = base.convert("RGB")
 dmask = rounded(Image.new("RGB", (DW, DH)), 14)
@@ -156,7 +156,7 @@ for i in range(int(title_len * FPS)):
     dr = ImageDraw.Draw(im)
     a = min(1, i / 12)
     col = tuple(int(BG[k] + (INK[k] - BG[k]) * a) for k in range(3))
-    dr.text((W / 2, H / 2 - 40), "OpenView on your phone", font=F_TITLE, fill=col, anchor="mm")
+    dr.text((W / 2, H / 2 - 40), "Spor on your phone", font=F_TITLE, fill=col, anchor="mm")
     dr.text((W / 2, H / 2 + 40), "Talk, watch, answer, undo, lock and unlock. Over your own Wi-Fi.", font=font(34), fill=DIM, anchor="mm")
     proc.stdin.write(im.tobytes())
 
@@ -205,8 +205,8 @@ for n, t in enumerate(times):
 for i in range(int(3.2 * FPS)):
     im = Image.new("RGB", (W, H), BG)
     dr = ImageDraw.Draw(im)
-    dr.text((W / 2, H / 2 - 50), "github.com/MFaiqKhan/OpenView", font=F_TITLE, fill=INK, anchor="mm")
-    dr.text((W / 2, H / 2 + 40), "openview start --phone   ·   openview phone --unlock-pin", font=font(34), fill=DIM, anchor="mm")
+    dr.text((W / 2, H / 2 - 50), "github.com/terebentina/spor", font=F_TITLE, fill=INK, anchor="mm")
+    dr.text((W / 2, H / 2 + 40), "spor start --phone   ·   spor phone --unlock-pin", font=font(34), fill=DIM, anchor="mm")
     proc.stdin.write(im.tobytes())
 proc.stdin.close()
 proc.wait()

@@ -1,4 +1,4 @@
-"""How exactly do Tandem's frames and marks sit on the things they point at, and how fast are they there?
+"""How exactly do Spor's frames and marks sit on the things they point at, and how fast are they there?
 
   scripts/contained.sh -- dbus-run-session -- .venv/bin/python bench/overlay.py
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 rnd = random.Random(3)
 ITEMS = []
@@ -43,8 +43,8 @@ code = 1
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
+    from spor.backends import wayland
+    from spor.overlay import Overlay
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -108,7 +108,7 @@ try:
     r = {"when": time.strftime("%Y-%m-%d %H:%M"), "targets": len(edges), "not_drawn": missing, "edge_px": {"p50": int(q(edges, .5)), "p95": int(q(edges, .95)), "max": int(max(edges))},
          "middle_px": {"p50": round(q(middles, .5), 1), "max": round(max(middles), 1)}, "visible_after_ms": {"p50": round(q(shown_after, .5) * 1000), "p95": round(q(shown_after, .95) * 1000)}, "windows": per}
     print(json.dumps(r, indent=1), flush=True)
-    out = Path(os.environ.get("TANDEM_BENCH_OUT") or Path(__file__).resolve().parent.parent / "eval/results") / "bench-overlay.json"
+    out = Path(os.environ.get("SPOR_BENCH_OUT") or Path(__file__).resolve().parent.parent / "eval/results") / "bench-overlay.json"
     out.write_text(json.dumps(r, indent=1) + "\n")
     ov.close(), b.stop()
     code = 0

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "eval/results/scratch/record").resolve()
 out_dir.mkdir(parents=True, exist_ok=True)
@@ -30,9 +30,9 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     import numpy as np
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
-    from tandem.record import ScreenRecorder
+    from spor.backends import wayland
+    from spor.overlay import Overlay
+    from spor.record import ScreenRecorder
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     out = out_dir / "demo.mp4"
@@ -52,7 +52,7 @@ try:
     rec.start()
     t0 = time.time()
     ov.send(state="listening", text="")
-    ov.send(heard="OpenView, open my Downloads folder")
+    ov.send(heard="Hey Spor, open my Downloads folder")
     time.sleep(1.2)
     ov.send(state="thinking", text="Reading the window...")
     ov.send(busy=True)

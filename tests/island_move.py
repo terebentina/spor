@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 sb = Sandbox("island", 73, kind="wayland").start(fresh=True)
 ok = []
@@ -47,8 +47,8 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     os.environ["XDG_CONFIG_HOME"] = str(sb.home / ".config")       # the island saves its look here
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay, pos_file, NARROW, SHADOW
+    from spor.backends import wayland
+    from spor.overlay import Overlay, pos_file, NARROW, SHADOW
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start()
@@ -143,7 +143,7 @@ try:
     ov.send(busy=False)
     ov.send(state="thinking", text="You let go. Waiting for the model's answer.")
     time.sleep(1.0)
-    check("and grows again when OpenView goes on", b.overlay_boxes()[0][2] > small[2], b.overlay_boxes()[0])
+    check("and grows again when Spor goes on", b.overlay_boxes()[0][2] > small[2], b.overlay_boxes()[0])
 
     # 22 December 2026: the agent asks the island out of the way of a click (session.py on_dodge); a dragged one stayed
     def middle():
@@ -184,7 +184,7 @@ try:
     time.sleep(1.5)
     ov.send(state="acting", text="key Right")              # any change makes the island report its layout again
     time.sleep(0.6)
-    from tandem import vision
+    from spor import vision
     vision.save_png(b.frame()[0], sb.dir / "timer.png")
     check("a timed task shows the time left", ov.layout.get("clock") and ov.layout.get("clock_text", "").startswith("1:1"),
           f"{ov.layout.get('clock')} {ov.layout.get('clock_text')!r}")
@@ -273,10 +273,10 @@ try:
     ov.send(**{"color-scheme": 2})
     check("and follows it", wait_for(lambda: ov.layout.get("theme") == "light", 3), ov.layout.get("theme"))
     ov.send(**{"color-scheme": 1})
-    ov.send(pick="light")
+    ov.send(pick="look")
     time.sleep(0.6)
     check("the menu's Light look switches the theme and saves it", ov.layout.get("theme") == "light"
-          and '"island_theme": "light"' in (Path(os.environ["XDG_CONFIG_HOME"]) / "tandem/settings.json").read_text(), ov.layout.get("theme"))
+          and '"island_theme": "light"' in (Path(os.environ["XDG_CONFIG_HOME"]) / "spor/settings.json").read_text(), ov.layout.get("theme"))
     ov.close()
     b.stop()
 finally:

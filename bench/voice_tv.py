@@ -1,8 +1,8 @@
-"""Is OpenView heard while a TV or a video talks without a pause?
+"""Is Spor heard while a TV or a video talks without a pause?
 
   .venv/bin/python bench/voice_tv.py [seed] [quick|exact] [how much quieter the news are, in dB: 0,6,12]     about 4 minutes
 
-Two synthetic newsreaders (Kokoro) speak without any pause. After 9 seconds somebody else says "OpenView, ..." into the same
+Two synthetic newsreaders (Kokoro) speak without any pause. After 9 seconds somebody else says "Hey Spor, ..." into the same
 microphone; the news go on. The news are as loud as that person, or quieter. The listener is the app's own, with the real speech
 model; time runs as fast as the sound arrives, and what the computer needs to read it is added as measured.
 A real room has echoes and a real TV has music; neither is in here."""
@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
 from voice_turns import speak  # noqa: E402
 
-from tandem import quick, voice  # noqa: E402
-from tandem.voice import CHUNK, SR, Listener, Mic, strip_wake  # noqa: E402
+from spor import quick, voice  # noqa: E402
+from spor.voice import CHUNK, SR, Listener, Mic, strip_wake  # noqa: E402
 
 NEWS = ["The government has presented its new plan for the railways this morning, and the first reactions from the regions are mixed.",
         "Several mayors said that the promised money comes too late, while the unions welcomed the higher wages for train drivers.",
@@ -32,11 +32,11 @@ NEWS = ["The government has presented its new plan for the railways this morning
         "On the stock market prices went up a little, mostly because of good results from the large car makers and two banks.",
         "And now the weather, which stays cool and windy in most places, with a little sun in the south towards the weekend."]
 READERS = ["bm_george", "af_bella"]
-SAID = ["OpenView, stop.", "OpenView, scroll down.", "OpenView, pause.", "OpenView, go back.", "OpenView, open the mail and read the newest one.",
-        "OpenView, make a folder called holidays in my documents.", "OpenView, what is the phone number on this page?", "OpenView, open the calculator.",
+SAID = ["Hey Spor, stop.", "Hey Spor, scroll down.", "Hey Spor, pause.", "Hey Spor, go back.", "Hey Spor, open the mail and read the newest one.",
+        "Hey Spor, make a folder called holidays in my documents.", "Hey Spor, what is the phone number on this page?", "Hey Spor, open the calculator.",
         # a listener that acts as soon as the beginning makes sense would say yes, paste, or open the text editor and leave the rest away
-        "OpenView, yes, but only two tickets.", "OpenView, don't delete the old ones.", "OpenView, no, the other one.", "OpenView, paste the address into the form.",
-        "OpenView, wait until the download is finished.", "OpenView, open the text editor and write a poem about the sea.", "OpenView, stop the music.", "OpenView, yes."]
+        "Hey Spor, yes, but only two tickets.", "Hey Spor, don't delete the old ones.", "Hey Spor, no, the other one.", "Hey Spor, paste the address into the form.",
+        "Hey Spor, wait until the download is finished.", "Hey Spor, open the text editor and write a poem about the sea.", "Hey Spor, stop the music.", "Hey Spor, yes."]
 PEOPLE = ["af_heart", "am_michael", "bf_emma", "am_puck"]
 
 
@@ -83,10 +83,10 @@ def listen(x, stt):
 
 def main():
     rng = random.Random(int(sys.argv[1]) if len(sys.argv) > 1 else 1)
-    cache = Path.home() / ".cache/tandem-bench/voice"
+    cache = Path.home() / ".cache/spor-bench/voice"
     news = speak([(v, t) for v in READERS for t in NEWS], cache)
     said = speak([(v, t) for v in PEOPLE for t in SAID], cache)
-    from tandem.speech import shared
+    from spor.speech import shared
     stt = shared(sys.argv[2] if len(sys.argv) > 2 else "quick")
     rows = []
     level = lambda x: np.sqrt(np.mean(x ** 2))      # noqa: E731

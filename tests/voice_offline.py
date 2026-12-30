@@ -1,10 +1,11 @@
 """Voice pipeline without a mic: Kokoro speaks, the listener hears it in real time."""
 import os, sys, time, tempfile, json
 sys.path.insert(0, ".")
-from tandem.voice import Listener, Mic, Speaker, strip_wake, STOP
-PHRASES = [("af_heart", "OpenView, open the text editor and write a shopping list with milk, eggs and bread."),
-           ("am_michael", "OpenView, rename the April invoice to invoice April paid."),
-           ("bf_emma", "Hey OpenView, move all the pictures from my downloads folder to the pictures folder."),
+import own_folders  # noqa: E402, F401
+from spor.voice import Listener, Mic, Speaker, strip_wake, STOP
+PHRASES = [("af_heart", "Hey Spor, open the text editor and write a shopping list with milk, eggs and bread."),
+           ("am_michael", "Hey Spor, rename the April invoice to invoice April paid."),
+           ("bf_emma", "Hey Spor, move all the pictures from my downloads folder to the pictures folder."),
            ("am_adam", "Stop."), ("af_heart", "Open the browser.")]
 sp = Speaker(); t = time.time()
 while not sp.ready: time.sleep(0.1)

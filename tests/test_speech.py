@@ -14,13 +14,13 @@ from unittest import mock
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fakes  # noqa: E402,F401  OpenView's own folders point to a temporary one
-from tandem import speech  # noqa: E402
-from tandem.speech import CALLED, FRAME, SR, Heard, Parakeet, Word, cuts, features, kind_of, tidy  # noqa: E402
+import fakes  # noqa: E402,F401  Spor's own folders point to a temporary one
+from spor import speech  # noqa: E402
+from spor.speech import CALLED, FRAME, SR, Heard, Parakeet, Word, cuts, features, kind_of, tidy  # noqa: E402
 
 U = "\u2581"
-VOCAB = ["<unk>", *(U + w for w in "O open v V st St p P c C can contin the mail window down s sc is a".split()),
-         "O", "p", "en", "V", "v", "iew", "op", "a", "use", "ont", "in", "ue", "ce", "l", "ance", "roll", "s", ",", ".", "h", "e", "m", "i", "n", "d", "o", "w", "<blk>"]
+VOCAB = ["<unk>", *(U + w for w in "He S sp open st St p P c C can contin the mail window down s sc is a".split()),
+         "y", "p", "ore", "or", "op", "a", "use", "ont", "in", "ue", "ce", "l", "ance", "roll", "s", ",", ".", "h", "e", "m", "i", "n", "d", "o", "w", "<blk>"]
 VOCAB = list(dict.fromkeys(VOCAB))
 
 
@@ -58,7 +58,7 @@ def said(*pieces, sure=0.9):
     return out
 
 
-NAME = (U + "O", "p", "en", U + "v", "iew")
+NAME = (U + "He", "y", U + "S", "p", "ore")
 SOUND = np.zeros(SR, np.float32)
 
 
@@ -68,49 +68,60 @@ class NameTest(unittest.TestCase):
 
     def test_the_name_and_the_words_behind_it(self):
         h = self.hear(2, *NAME, 1, U + "the", U + "mail", ".")
-        self.assertEqual(h.text, "OpenView, the mail.")
+        self.assertEqual(h.text, "Hey Spor, the mail.")
         self.assertAlmostEqual(h.name, 0.9, places=2)
         self.assertAlmostEqual(h.start, 2 * FRAME / SR)
         self.assertAlmostEqual(h.end, 7 * FRAME / SR)
 
     def test_what_was_said_before_it_stays_and_its_own_letters_do_not(self):
         h = self.hear(U + "the", U + "mail", ".", 9, *NAME, 1, U + "down")
-        self.assertEqual(h.text, "the mail. OpenView, down")
-        h = self.hear(U + "the", 9, (U + "O", 0.6), *NAME, 1, U + "down")          # the first letter heard twice
-        self.assertEqual(h.text, "the OpenView, down")
+        self.assertEqual(h.text, "the mail. Hey Spor, down")
+        h = self.hear(U + "the", 9, (U + "He", 0.6), *NAME, 1, U + "down")          # the first letter heard twice
+        self.assertEqual(h.text, "the Hey Spor, down")
 
     def test_scroll_is_not_read_as_the_end_of_the_name(self):
         steps = said(*NAME) + [[("s", 0.6), (U + "sc", 0.3)]] + said("roll", U + "down")
-        self.assertEqual(StandIn(*steps).hear(SOUND).text, "OpenView, scroll down")
+        self.assertEqual(StandIn(*steps).hear(SOUND).text, "Hey Spor, scroll down")
 
     def test_without_the_name(self):
         h = self.hear(U + "open", U + "the", U + "mail")
         self.assertEqual((h.text, h.end), ("open the mail", 0.0))
         self.assertLess(h.name, CALLED)
-        self.assertEqual(StandIn(*said(*NAME)).hear(SOUND, name=False).text, "Open view")      # a video: nobody calls
+        self.assertEqual(StandIn(*said(*NAME)).hear(SOUND, name=False).text, "Hey Spore")      # a video: nobody calls
 
     def test_pieces_too_far_apart_are_no_name(self):
-        self.assertEqual(self.hear(U + "O", "p", "en", speech.GAP + 2, U + "v", "iew").end, 0.0)
-        self.assertGreater(self.hear(U + "O", "p", "en", speech.GAP - 1, U + "v", "iew").end, 0.0)
+        self.assertEqual(self.hear(U + "He", "y", speech.GAP + 2, U + "S", "p", "ore").end, 0.0)
+        self.assertGreater(self.hear(U + "He", "y", speech.GAP - 1, U + "S", "p", "ore").end, 0.0)
+
+    def test_a_name_with_one_piece_missing_is_another_word(self):
+        """"Hey, spread the word": all the pieces but one."""
+        for i in range(len(NAME)):
+            h = self.hear(*[(w, 0.004 if i == k else 0.9) for k, w in enumerate(NAME)], U + "the", U + "mail")
+            self.assertGreater(h.name, CALLED)
+            self.assertEqual(h.end, 0.0)
+
+    def test_a_tv_may_hide_one_piece_of_the_name(self):
+        steps = said(*NAME[:2], (NAME[2], 0.004), *NAME[3:], U + "the", U + "mail")
+        self.assertEqual(StandIn(*steps).hear(SOUND, noisy=True).text, "Hey Spor, the mail")
 
     def test_a_faint_name_counts_with_a_control_word_behind_it(self):
-        faint = [(w, 0.06) for w in NAME]
+        faint = [(w, 0.05) for w in NAME]
         self.assertEqual(self.hear(*faint, U + "the", U + "mail").end, 0.0)
-        self.assertEqual(self.hear(*faint, U + "st", "op").text, "OpenView, stop")
+        self.assertEqual(self.hear(*faint, U + "st", "op").text, "Hey Spor, stop")
         self.assertEqual(self.hear(*[(w, 0.03) for w in NAME], U + "st", "op").end, 0.0)
 
     def test_a_control_word_that_is_written_as_something_else(self):
         steps = said(*NAME) + [[(U + "p", 0.5), (U + "is", 0.45)], [("a", 0.3), ("in", 0.35)], [("use", 0.45), ("l", 0.5)]]
-        self.assertEqual(StandIn(*steps).hear(SOUND).text, "OpenView, pause")
+        self.assertEqual(StandIn(*steps).hear(SOUND).text, "Hey Spor, pause")
         steps = said(*NAME) + [[(U + "p", 0.5), (U + "is", 0.45)], [("a", 0.3), ("in", 0.65)], [("use", 0.45), ("l", 0.5)]]
-        self.assertEqual(StandIn(*steps).hear(SOUND).text, "OpenView, pinl")                   # the written word is surer
+        self.assertEqual(StandIn(*steps).hear(SOUND).text, "Hey Spor, pinl")                   # the written word is surer
         steps = said(*NAME, U + "the", U + "mail") + said(U + "st", "op")                      # further on it is part of the sentence
-        self.assertEqual(StandIn(*steps).hear(SOUND).text, "OpenView, the mail stop")
-        self.assertEqual(StandIn(*said(*NAME, U + "st", "op", ".")).hear(SOUND).text, "OpenView, stop.")
+        self.assertEqual(StandIn(*steps).hear(SOUND).text, "Hey Spor, the mail stop")
+        self.assertEqual(StandIn(*said(*NAME, U + "st", "op", ".")).hear(SOUND).text, "Hey Spor, stop.")
 
     def test_what_stands_behind_a_corrected_control_word_stays(self):
         wrong = [[(U + "p", 0.5), (U + "is", 0.45)], [("a", 0.3), ("in", 0.35)], [("use", 0.45), ("l", 0.5)]]
-        self.assertEqual(StandIn(*said(*NAME), *wrong, *said(U + "the", U + "mail")).hear(SOUND).text, "OpenView, pause the mail")
+        self.assertEqual(StandIn(*said(*NAME), *wrong, *said(U + "the", U + "mail")).hear(SOUND).text, "Hey Spor, pause the mail")
 
     def test_how_sure(self):
         h = StandIn(*said(U + "st", "op", 9, *NAME, (U + "st", 0.8), ("op", 0.7), U + "the")).hear(SOUND)
@@ -143,7 +154,7 @@ class LongTest(unittest.TestCase):
         x = np.full(30 * SR, 0.2, np.float32)
         x[20 * SR:int(20.3 * SR)] = 0.0
         h = Two().hear(x)
-        self.assertEqual(h.text, "the mail OpenView, down")
+        self.assertEqual(h.text, "the mail Hey Spor, down")
         self.assertAlmostEqual(h.start, 20.1, delta=0.4)
         self.assertGreater(h.words[-1].at, 20)
         self.assertLess(h.words[1].at, 1)
@@ -166,7 +177,7 @@ KNOWN = [-0.4166, -0.494, -0.5299, -0.1586]
 
 class FilesTest(unittest.TestCase):
     def fetch(self, content, sha):
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"TANDEM_MODELS": d}), \
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"SPOR_MODELS": d}), \
                 mock.patch.dict(speech.KINDS, {"quick": speech.Kind("a/b", "1", 1, {"vocab.txt": sha})}), \
                 mock.patch.object(speech.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(content)):
             try:
@@ -193,7 +204,7 @@ class TidyTest(unittest.TestCase):
             "one two", "room twelve oh five", "one point", "someone", "Type often.", ""]
     WRITTEN = {"Write forty two in cell B three.": "Write 42 in cell B3.", "Set a timer for twenty five minutes.": "Set a timer for 25 minutes.",
                "Twenty-five minutes": "25 minutes", "Open the old report. txt": "Open the old report.txt", "go to example. com": "go to example.com",
-               "go to github dot com slash OpenView": "go to github.com/OpenView", "nineteen eighty four": "1984", "in twenty twenty seven": "in 2027",
+               "go to github dot com slash Spor": "go to github.com/Spor", "nineteen eighty four": "1984", "in twenty twenty seven": "in 2027",
                "one hundred and five files": "105 files", "two thousand twenty six": "2026", "twenty five thousand rupees": "25000 rupees", "page three": "page 3",
                "Version two point five": "Version 2.5", "three point one four": "3.14", "call five five five one two three four": "call 5551234",
                "the twenty first of March": "the 21st of March", "raise it to eighty percent": "raise it to 80 percent", "ten files and twelve folders": "10 files and 12 folders",
@@ -217,8 +228,8 @@ class PrivacyTest(unittest.TestCase):
         """Left alone, onnxruntime sends the kind of computer, the program's path and a device number to Microsoft (found on 22 December 2026)."""
         with tempfile.TemporaryDirectory() as home:
             env = {k: v for k, v in os.environ.items() if k != "ORT_DISABLE_TELEMETRY"}
-            env.update(HOME=home, USERPROFILE=home, LOCALAPPDATA=home, XDG_CACHE_HOME=home + "/.cache")
-            subprocess.run([sys.executable, "-W", "ignore", "-c", "import tandem, onnxruntime"], cwd=Path(__file__).resolve().parent.parent, env=env, check=True, timeout=60)
+            env.update(HOME=home, XDG_CACHE_HOME=home + "/.cache")
+            subprocess.run([sys.executable, "-W", "ignore", "-c", "import spor, onnxruntime"], cwd=Path(__file__).resolve().parent.parent, env=env, check=True, timeout=60)
             self.assertEqual([str(f) for f in Path(home).rglob("*") if f.is_file()], [])
 
 

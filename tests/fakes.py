@@ -1,5 +1,4 @@
-"""Fakes shared by the offline tests of the MCP server and the local tools: a desktop, a model and an island that
-exist only in memory. Importing this first points OpenView's data and trash folders at a temporary folder."""
+"""Fakes shared by the offline tests: a desktop, a model and an island that exist only in memory. Importing this first points Spor's data and trash folders at a temporary folder."""
 import os
 import sys
 import tempfile
@@ -9,18 +8,17 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-TMP = tempfile.mkdtemp(prefix="tandem-test-", dir=os.environ.get("TANDEM_TEST_DIR"))
-os.environ["TANDEM_DATA"] = os.path.join(TMP, "data")
-os.environ["XDG_CONFIG_HOME"] = os.path.join(TMP, "config")  # settings and keys of these tests, never the user's own
-os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "share")   # the trash of these tests, never the user's own
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
+import own_folders  # noqa: E402
 
-from tandem import agent as agent_mod, files, osp  # noqa: E402
-from tandem.a11y import Element  # noqa: E402
-from tandem.backends.base import Backend  # noqa: E402
+TMP = own_folders.TMP
+own_folders.data_too()
 
-if osp.WINDOWS:
-    files._trash_windows = files._trash_xdg
+from spor import agent as agent_mod  # noqa: E402
+from spor.a11y import Element  # noqa: E402
+from spor.backends.base import Backend  # noqa: E402
+from spor.session import Session  # noqa: E402
+
 agent_mod.a11y.file_dialog = lambda pids=None, fresh=False: None  # no accessibility bus in these tests
 agent_mod.a11y.read_value = lambda el: el.value if el is not None else None
 
@@ -53,7 +51,8 @@ class FakeBackend(Backend):
     def key(self, combo): self._do("key", combo)
     def type_text(self, text, delay=0, hold=None): self._do("type", text); return len(text)
     def scroll(self, x, y, dy): self._do("scroll", dy)
-    def drag(self, x1, y1, x2, y2, add=False): self._do("drag", x1, y1, x2, y2)
+    def drag(self, x1, y1, x2, y2, add=False): self._do("drag", x1, y1, x2, y2, *(["add"] if add else []))
+    def stroke(self, points, stop=None): self._do("stroke", *points); return 1.0
 
 
 class FakeBrain:
@@ -72,7 +71,12 @@ class FakeBrain:
         return dict(s), 0.0, ""
 
     def judge(self, words, action): return self.asked, "", 0.0
-    def addressed(self, goal, heard): return True
+    def addressed(self, goal, heard): return "dinner" not in heard
+
+
+class Strong(FakeBrain):
+    """A model that may give several steps in one reply."""
+    series = True
 
 
 class NoCalls(FakeBrain):
@@ -111,6 +115,21 @@ class FakeOverlay:
         return None
 
     def close(self): self.sent.append({"closed": True})
+
+
+def idle_session(**kw):
+    """A session with nothing on the screen and nothing to do."""
+    return Session(FakeBackend(), FakeBrain(), tempfile.mkdtemp(dir=TMP), None, [], log=lambda t: None, **kw)
+
+
+def until_over(session, seconds=8.0):
+    """Lets the task of this session run to its end, as the loop of a real session does."""
+    end = time.time() + seconds
+    while session.running() or session.result is not None:
+        if not session.running():
+            session._finish()
+        assert time.time() < end, "the task did not end"
+        time.sleep(0.01)
 
 
 def home_with_docs():

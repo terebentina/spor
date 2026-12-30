@@ -10,7 +10,7 @@ from unittest import mock
 
 from tests.fakes import TMP      # noqa: F401  first: temporary data folders
 
-from tandem import reading, whatchanged
+from spor import reading, whatchanged
 
 WORD = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:v="v"'
 

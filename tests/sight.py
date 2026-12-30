@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 sb = Sandbox("sight", 79, kind="wayland").start(fresh=True)
@@ -78,10 +78,10 @@ try:
     os.environ.update(sb.a11y_env())
     subprocess.run(["gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus", "--method",
                     "org.freedesktop.DBus.Properties.Set", "org.a11y.Status", "IsEnabled", "<false>"], env=os.environ, capture_output=True)
-    from tandem import vision
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
-    from tandem.launcher import DATA, DesktopLauncher
+    from spor import vision
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
+    from spor.launcher import DATA, DesktopLauncher
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     assert str(DATA).startswith(str(sb.home)), DATA
@@ -104,7 +104,7 @@ try:
         return False
 
     def titles(): return [w["title"] for w in b.windows()]
-    def tandem_chromes(): return [p for p in os.listdir("/proc") if p.isdigit() and "browser-profile-chrome" in Path(f"/proc/{p}/cmdline").read_text(errors="ignore")]
+    def spor_chromes(): return [p for p in os.listdir("/proc") if p.isdigit() and "browser-profile-chrome" in Path(f"/proc/{p}/cmdline").read_text(errors="ignore")]
 
     def task(goal, *acts, launch, yes=True, hide=()):
         asked = []
@@ -123,7 +123,7 @@ try:
     check("both windows belong to one program", len(b.windows()) == 2 and pids == [user.pid], [(w["title"], w["pid"]) for w in b.windows()])
 
     launch = DesktopLauncher(None, log=sb.dir / "apps.log")
-    from tandem.eyes import shared
+    from spor.eyes import shared
     eyes = shared()
     check("the reader is installed", eyes.can_read())
     b.focus_window("", wid=b.active_window()["id"])

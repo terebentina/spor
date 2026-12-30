@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "demo"))
 sys.path.insert(0, str(HERE / "tests"))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 ok = []
 SAID = ["Welcome to the bread lesson. First, mix the flour with warm water.",
@@ -65,9 +65,9 @@ pulse = None
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    os.environ["TANDEM_DATA"] = str(sb.dir / "data")
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
+    os.environ["SPOR_DATA"] = str(sb.dir / "data")
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()

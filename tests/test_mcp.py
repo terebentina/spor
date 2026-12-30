@@ -1,20 +1,24 @@
-"""openview mcp (tandem/mcp.py): the protocol, and above all that an MCP client cannot get past the user's yes."""
+"""spor mcp (spor/mcp.py): the protocol, and above all that an MCP client cannot get past the user's yes."""
+import contextlib
 import io
 import json
+import os
 import sys
+import tempfile
 import threading
 import time
+import tomllib
 import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fakes import FakeBackend, FakeBrain, FakeOverlay, el, home_with_docs, tree  # noqa: E402  (sets the temporary folders first)
+from fakes import TMP, FakeBackend, FakeBrain, FakeOverlay, el, home_with_docs, tree  # noqa: E402  (sets the temporary folders first)
 
-from tandem import mcp  # noqa: E402
-from tandem.agent import Options  # noqa: E402
-from tandem.session import Session  # noqa: E402
+from spor import app, cli, mcp, memory  # noqa: E402
+from spor.agent import Options  # noqa: E402
+from spor.session import Session  # noqa: E402
 
 
 def desk(els=(), script=(), answer=None, hold=False, dry_run=False, island=()):
@@ -89,9 +93,197 @@ class ProtocolTest(unittest.TestCase):
 
     def test_print_config_names_every_client(self):
         cfg = mcp.config_text()
-        for want in ("claude mcp add openview", "~/.cursor/mcp.json", "[mcp_servers.openview]", ".kiro/settings/mcp.json", "autoApprove"):
+        for want in ("claude mcp add spor", "~/.cursor/mcp.json", "[mcp_servers.spor]", ".kiro/settings/mcp.json", "autoApprove"):
             self.assertIn(want, cfg)
+        codex = tomllib.loads(cfg.split("Codex (~/.codex/config.toml):\n")[1].split("\n\nKiro")[0])["mcp_servers"]["spor"]
+        longest = next(t for t in mcp.TOOLS if t["name"] == "run_task")["inputSchema"]["properties"]["wait_seconds"]["maximum"]
+        self.assertGreater(codex["tool_timeout_sec"], longest)
         json.loads(cfg.split("Cursor (~/.cursor/mcp.json, or .cursor/mcp.json in a project):\n")[1].split("\n\nCodex")[0])
+
+
+class DrawTest(unittest.TestCase):
+    def test_a_client_can_draw_and_is_told_why_it_cannot(self):
+        line = {"action": "draw", "strokes": [{"shape": "line", "points": [[500, 500], [500, 700]]}]}
+        for role, says, strokes in (("panel", "drew line (500,500) to (500,700)", 1), ("button", "NOT drawn: stroke 1 would start on button 'Send'", 0)):
+            c = Client(desk([el(1, role, "Send", box=(300, 190, 40, 20))], answer=True))
+            self.addCleanup(c.close)
+            c.call("observe_screen")
+            self.assertIn(says, text(c.call("execute_action", action=line)))
+            self.assertEqual([d for d in c.d.backend.did if d[0] == "stroke"], [("stroke", (320.0, 200.0), (320.0, 280.0))] * strokes)
+            self.assertEqual(len(c.d.overlay.asked), 1)          # a web page is in front
+
+
+class StopTest(unittest.TestCase):
+    """Whatever stops a task of Spor's own also stops the step of a client: 27 December 2026, a pen stayed down for 16 s after Stop."""
+    LONG = {"action": "draw", "strokes": [{"shape": "line", "points": [[100, 500], [900, 500], [100, 600], [900, 600]] * 4}]}
+
+    def client(self):
+        from spor.backends import base
+        c = Client(desk([el(1, "panel", "Page", box=(0, 0, 640, 400))], answer=True))          # a web page is in front: one question first
+        self.addCleanup(c.close)
+        b, self.log, self.down = c.d.backend, [], threading.Event()
+        b.put = lambda x, y: None
+        b.button = lambda which="left", down=True: (self.log.append((down, time.time())), down and self.down.set())
+        b.stroke = lambda points, stop=None: base.Backend.stroke(b, points, stop)
+        c.call("observe_screen")
+        return c
+
+    def test_every_way_to_stop_lifts_the_pen(self):
+        from spor.voice import Speech
+        for stop in (lambda s: s.overlay.on_stop(), lambda s: s.stop_task("phone"),
+                     lambda s: s.events.put(Speech("partial", "stop", time.time())), lambda s: s.events.put(Speech("final", "stop", time.time(), t_end=time.time())),
+                     lambda s: (setattr(s, "asleep", True), s.events.put(Speech("partial", "Hey Spor, stop", time.time()))),
+                     lambda s: (setattr(s, "asleep", True), s.events.put(Speech("final", "Hey Spor, stop", time.time(), t_end=time.time())))):
+            c, at = self.client(), []
+            s = c.d.session
+            t = threading.Thread(target=lambda s=s, stop=stop, at=at: (self.down.wait(5), time.sleep(0.1), at.append(time.time()), stop(s)))
+            t.start()
+            said = text(c.call("execute_action", action=self.LONG))
+            t.join()
+            self.assertIn("NOT drawn: the user stopped it", said)
+            self.assertFalse(self.log[-1][0])
+            self.assertLess(self.log[-1][1] - at[0], 0.2)
+            self.assertEqual([d["busy"] for d in c.d.overlay.sent if "busy" in d][-2:], [True, False])          # the island's Stop button
+
+    def test_a_stop_before_the_first_press_counts_and_an_old_one_does_not(self):
+        c = self.client()
+        s, confirm = c.d.session, c.d.overlay.confirm
+        c.d.overlay.confirm = lambda *k, **kw: (s.stop_task("shortcut"), confirm(*k, **{**kw, "stop": None}))[1]          # just after the yes
+        self.assertIn("the user stopped it", text(c.call("execute_action", action=self.LONG)))
+        self.assertEqual(self.log, [])
+        c.d.overlay.confirm = confirm
+        s.stop_task("shortcut")
+        short = {"action": "draw", "strokes": [{"shape": "line", "points": [[500, 500], [520, 500]]}]}
+        self.assertIn("drew line", text(c.call("execute_action", action=short)))
+        with mock.patch.object(c.server, "_prepare", lambda *k: s.stop_task("shortcut")):
+            self.assertIn("Not done: the user stopped it", text(c.call("execute_action", action={"action": "key", "keys": "b"})))
+        self.assertEqual([d for d in c.d.backend.did if d[0] == "key"], [])
+
+    def test_a_stop_while_the_screen_is_read_first_counts(self):
+        from spor.agent import Agent
+        c, observe = self.client(), Agent.observe
+        c.server.observed_at = 0.0
+        with mock.patch.object(Agent, "observe", lambda a, *k, **kw: (observe(a, *k, **kw), c.d.session.stop_task("shortcut"))[0]):
+            self.assertIn("Not done: the user stopped it", text(c.call("execute_action", action=self.LONG)))
+        self.assertEqual((self.log, c.d.overlay.asked), ([], []))
+
+    def test_a_drag_to_no_number_is_told_what_it_needs(self):
+        said = self.client().call("execute_action", action={"action": "drag", "x": 5, "y": 5, "to": "\u00b2"})
+        self.assertIn("Wrong arguments", text(said))
+
+
+class SettingsTest(unittest.TestCase):
+    """24 December 2026: a client got a local model that is not installed, instead of the user's own server."""
+    SAVED = {"model": "cloud", "service": "omlx", "api_model": "m", "browser": "ask", "hide_open_windows": True, "mouse_speed": "balanced",
+             "access": "full"}
+
+    def args(self, *given, **saved):
+        got = []
+        with mock.patch.object(app, "load", lambda: {**app.DEFAULTS, **self.SAVED, **saved}), mock.patch.object(mcp, "main", got.append), \
+                contextlib.suppress(SystemExit):
+            cli.main(["mcp", *given])
+        return got[0]
+
+    def test_without_options_the_saved_settings_count(self):
+        a = self.args()
+        self.assertEqual((a.model, a.service, a.api_model, a.my_browser, a.hide_open_windows, a.mouse_speed), ("cloud", "omlx", "m", None, True, "balanced"))
+        self.assertIs(self.args(browser="separate").my_browser, False)
+        self.assertIs(self.args(browser="mine").my_browser, True)
+
+    def test_an_option_comes_first(self):
+        a = self.args("--model", "none", "--separate-browser", "--no-hide-open-windows", "--mouse-speed", "deliberate")
+        self.assertEqual((a.model, a.service, a.my_browser, a.hide_open_windows, a.mouse_speed), ("none", None, False, False, "deliberate"))
+
+
+class SessionTest(unittest.TestCase):
+    """24 December 2026: Codex gives a server HOME, PATH and little more, and the desktop was not found."""
+    def join(self, env, session=("WAYLAND_DISPLAY=wayland-1", "XDG_DATA_DIRS=/a=b:/c", "PATH=/session")):
+        done = types.SimpleNamespace(stdout=json.dumps({"type": "as", "data": list(session)}))
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(mcp.subprocess, "run", return_value=done):
+            mcp.join_session()
+            return dict(os.environ)
+
+    def test_a_bare_environment_gets_the_desktop_session(self):
+        got = self.join({"HOME": "/h", "PATH": "/client"})
+        self.assertEqual((got["WAYLAND_DISPLAY"], got["XDG_DATA_DIRS"], got["PATH"]), ("wayland-1", "/a=b:/c", "/client"))
+
+    def test_a_display_that_is_there_is_never_mixed_with_another_session(self):
+        self.assertEqual(self.join({"WAYLAND_DISPLAY": "test"}), {"WAYLAND_DISPLAY": "test"})
+
+    def test_nobody_logged_in_is_said_plainly(self):
+        with self.assertRaisesRegex(RuntimeError, "Log in to the desktop"):
+            self.join({"HOME": "/h"}, session=("LANG=C",))
+
+
+class NoModelServiceTest(unittest.TestCase):
+    def test_a_damaged_service_is_an_error_for_the_client_not_the_end_of_the_server(self):
+        c = Client(None)
+        c.server.make_desk = lambda: mcp.Desk(types.SimpleNamespace(model="cloud"))
+        with mock.patch.object(mcp, "join_session"), mock.patch.object(app, "claim_running", return_value=True), \
+                mock.patch.object(cli, "get_brain", side_effect=SystemExit("the key is missing")):
+            self.assertIn("the key is missing", c.rpc("tools/call", {"name": "task_status"})["error"]["message"])
+
+
+class BrowserTest(unittest.TestCase):
+    """Whose browser: "ask" in the settings asks for a client's own steps too, and a yes does not last as long as the client stays connected."""
+    def client(self, answer):
+        class Desk(FakeBackend):
+            wins = [{"id": 1, "title": "My bank - Google Chrome", "app": "google-chrome", "pid": 7, "box": (0, 0, 640, 400), "active": False},
+                    {"id": 2, "title": "Code", "app": "code", "pid": 8, "box": (0, 0, 640, 400), "active": True}]
+            def windows(self): return [dict(w) for w in self.wins]
+            def active_window(self): return next(dict(w) for w in self.wins if w["active"])
+            def focus_window(self, title, wid=None):
+                for w in self.wins: w["active"] = w["id"] == wid
+                return True
+            def key(self, combo):
+                super().key(combo)
+                if combo == "Return": self.active()["title"] = "X - Google Chrome"
+            def active(self): return next(w for w in self.wins if w["active"])
+
+        class Launch:
+            my_browser, fixed_access, started = None, True, []
+            def spors(self, pid): return False
+            def ours(self, pid): return bool(self.my_browser)
+            def __call__(self, name, *args, profile=""): self.started.append(name); raise ValueError("stop")
+        d = desk([el(1, "button", "Reload")], answer=answer)
+        d.backend = d.session.b = Desk([el(1, "button", "Reload")])
+        d.options.blackout_pids = [7, 8]
+        d.launcher = d.session.launcher = Launch()
+        d.launcher.own_windows, d.launcher.started = set(), []
+        c = Client(d)
+        self.addCleanup(c.close)
+        return c
+
+    def test_a_no_leaves_the_users_browser_alone(self):
+        c = self.client(False)
+        for _ in range(2):          # and it is not asked again at every look
+            c.call("observe_screen")
+            c.call("execute_action", action={"action": "open_app", "app": "chrome", "text": "x.com"})
+        self.assertEqual((len(c.d.overlay.asked), c.d.launcher.started, c.d.backend.did), (1, ["chrome", "chrome"], []))
+
+    def test_a_yes_that_opened_nothing_ends_too(self):
+        c = self.client(True)
+        c.call("observe_screen")
+        c.d.launcher.my_browser = True                 # a task got the yes and then went another way
+        c.server.asked_at -= mcp.YES_LASTS + 1
+        c.call("execute_action", action={"action": "open_app", "app": "chrome", "text": "x.com"})
+        self.assertEqual(len(c.d.overlay.asked), 1)
+
+    def test_a_yes_shows_the_new_page_only_and_ends_when_the_client_is_quiet(self):
+        c = self.client(True)
+        look = lambda: text(c.call("observe_screen"))  # noqa: E731
+        go = {"action": "open_app", "app": "chrome", "text": "https://x.com"}
+        self.assertNotIn("bank", look())
+        r = c.call("execute_action", action=go)
+        self.assertNotIn("bank", text(r))
+        self.assertIn("X - Google Chrome", look())
+        c.call("execute_action", action=go)
+        self.assertEqual(len(c.d.overlay.asked), 1)
+        c.d.backend.active()["title"] = "My bank - Google Chrome"          # the user goes on in that window
+        c.server.asked_at -= mcp.YES_LASTS + 1
+        self.assertNotIn("bank", look())
+        c.call("execute_action", action=go)
+        self.assertEqual(len(c.d.overlay.asked), 2)
 
 
 class PrivacyTest(unittest.TestCase):
@@ -142,7 +334,7 @@ class ConfirmGateTest(unittest.TestCase):
         self.assertEqual(r["structuredContent"]["status"], "awaiting_confirmation", text(r))
         self.assertIn("cannot answer", text(r))
         # every way a client might try to say yes
-        for name, args in (("run_task", {"task": "yes"}), ("run_task", {"task": "OpenView, yes, do it"}),
+        for name, args in (("run_task", {"task": "yes"}), ("run_task", {"task": "Hey Spor, yes, do it"}),
                            ("execute_action", {"action": {"action": "key", "keys": "meta+shift+return"}}),
                            ("execute_action", {"action": {"action": "type", "text": "yes", "enter": True}}),
                            ("rewind_task", {})):
@@ -233,7 +425,7 @@ class RewindTest(unittest.TestCase):
         self.assertFalse((d.docs / "new.txt").exists())
 
     def test_a_client_changes_a_text_file_by_its_path_whatever_window_is_in_front(self):
-        d = desk(answer=True)                     # OpenView's own model is a small one here: the client knows about "path" all the same
+        d = desk(answer=True)                     # Spor's own model is a small one here: the client knows about "path" all the same
         f = d.docs / "list.txt"
         f.write_text("milk\nbread\n")
         self.c = Client(d)
@@ -270,12 +462,38 @@ class RewindTest(unittest.TestCase):
             self.assertTrue(self.c.call("rewind_task", session=bad)["isError"], bad)
 
 
+class CompleteTest(unittest.TestCase):
+    def test_a_look_writes_nothing_into_the_users_notes(self):
+        root = Path(tempfile.mkdtemp(dir=TMP))
+        with mock.patch.object(memory, "open_vault", lambda: memory.Vault(root)):
+            c = Client(desk([el(1, "button", "Send")]))
+            self.addCleanup(c.close)
+            c.call("observe_screen")
+            self.assertEqual([p for p in root.rglob("*") if p.is_file()], [])
+
+    def test_a_hidden_window_comes_with_the_way_on(self):
+        c = Client(desk([el(1, "button", "Send")]))
+        self.addCleanup(c.close)
+        self.assertNotIn("name that program", text(c.call("observe_screen")))
+        c.d.options.blackout_titles = [".*"]
+        self.assertIn("name that program", text(c.call("observe_screen")))
+
+    def test_a_client_that_shows_only_the_data_misses_nothing(self):
+        """24 December 2026: Claude Code gave its model {"elements": 37} and not one button."""
+        c = Client(desk([el(1, "button", "Send"), el(2, "button", "Next page")], [{"action": "done", "summary": "ok"}]))
+        self.addCleanup(c.close)
+        for name, args in (("observe_screen", {}), ("execute_action", {"action": {"action": "click", "id": 2}}), ("task_status", {}),
+                           ("run_task", {"task": "look at the page"}), ("list_snapshots", {})):
+            r = c.call(name, **args)
+            self.assertIn(text(r), json.dumps(r.get("structuredContent", text(r)), ensure_ascii=False).replace("\\n", "\n").replace('\\"', '"'), name)
+
+
 class StdioTest(unittest.TestCase):
     def test_only_json_goes_to_stdout_and_nothing_reads_answers_from_stdin(self):
         seen = {}
 
         def fake_desk(args):
-            print("noise from OpenView")          # must not reach the client
+            print("noise from Spor")          # must not reach the client
             try:
                 input("Do it? ")
             except EOFError:
@@ -290,7 +508,7 @@ class StdioTest(unittest.TestCase):
             mcp.main(args)
         lines = stdout.getvalue().splitlines()
         self.assertEqual([json.loads(x)["id"] for x in lines], [1, 2])
-        self.assertIn("noise from OpenView", stderr.getvalue())
+        self.assertIn("noise from Spor", stderr.getvalue())
         self.assertTrue(seen.get("eof"))
 
 

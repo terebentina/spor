@@ -3,7 +3,6 @@ aim.py), and listed buttons whose place a browser does not keep up to date or th
 Drawn pictures and stand-ins here; real browsers are in bench/moving_targets.py, bench/chrome_ask.py and tests/moving_page.py."""
 import math
 import os
-import sys
 import time
 import unittest
 from unittest import mock
@@ -12,8 +11,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from fakes import FakeBackend, el
-from tandem import aim, follow, lead
-from tandem.agent import Agent, Options
+from spor import aim, follow, lead
+from spor.agent import Agent, Options
 
 W, H = 1000, 640
 FONT = ImageFont.load_default(16)
@@ -247,8 +246,7 @@ class CutTest(unittest.TestCase):
         b.still = lambda fresh=False: aim.Still(now, ts=was.ts + 0.05)
         for k in (2, 4, 6):
             f = aim.check(b, was, 691, 88 + 56 * k, wait=0.2)
-            self.assertIn((f.say, round(f.y)), (("moved", 88 + 56 * (k + 1)), ("changed", 88 + 56 * k)), (k, f))
-        self.assertEqual(sum(aim.check(b, was, 691, 88 + 56 * k, wait=0.2).say == "moved" for k in (2, 4, 6)), 3)
+            self.assertEqual((f.say, round(f.y)), ("moved", 88 + 56 * (k + 1)), (k, f))
 
 
 class WayTest(unittest.TestCase):
@@ -425,7 +423,7 @@ class Live:
         return aim.Still(self.scene(self.v, ts - self.t0)[0], ts=ts)
 
     def film(self):
-        from tandem.backends.base import Film
+        from spor.backends.base import Film
         b = self
 
         class F(Film):
@@ -656,40 +654,6 @@ class LitTest(unittest.TestCase):
         self.assertEqual(b.lag(), lead.LEAD)
 
 
-class PressedTest(unittest.TestCase):
-    """A listed button that does not stand still is pressed through the program that shows it."""
-
-    def click(self, moving, works=True, role="push button"):
-        e = el(1, role, "Buy", box=(100, 100, 80, 30))
-        b = FakeBackend([e])
-        a = Agent(b, None, home="/tmp/x", options=Options(), sandbox=True)
-        a._fresh("buy it")
-
-        def check(q):
-            q.moving = moving
-        with mock.patch.object(a, "_check_place", check), mock.patch("tandem.agent.a11y.do_action", return_value=works, create=True) as act, \
-                mock.patch("tandem.agent.a11y.focus", return_value=works, create=True):
-            try:
-                a._click_el(e)
-                said = ""
-            except ValueError as err:
-                said = str(err)
-        return act.called, [x for x in b.did if x[0] == "click"], said
-
-    def test_pressed_without_the_mouse(self):
-        for moving in ("listed", "drawn"):
-            self.assertEqual(self.click(moving), (True, [], ""))
-
-    def test_at_rest_the_mouse_clicks(self):
-        pressed, clicks, said = self.click("")
-        self.assertEqual((pressed, len(clicks), said), (False, 1, ""))
-
-    def test_nobody_knows_where_it_is(self):
-        pressed, clicks, said = self.click("drawn", works=False)
-        self.assertEqual(clicks, [])
-        self.assertIn("does not say where it is now", said)
-
-
 GOODS = ["Lamp", "Reading lamp", "Night light", "Rug", "Sun and stars", "Candle", "Old desk lamp", "Moon"]      # neighbours are not equally wide
 
 
@@ -786,11 +750,10 @@ class AlteredTest(unittest.TestCase):
             self.assertEqual(aim.hidden(b, aim.Still(was), 107, 320), want, what)
 
 
-@unittest.skipIf(sys.platform == "win32", "pressing through the program that shows it")
 class ActionTest(unittest.TestCase):
     def press(self, *known, page=True):
         """known: the actions the program knows of, each time it is asked."""
-        from tandem import a11y_linux
+        from spor import a11y_linux
         act, e, known = mock.Mock(), el(1, "push button", "Buy", box=(0, 0, 9, 9)), list(known)
         e.page, e.acc, now = page, mock.Mock(), []
         e.acc.get_action_iface.return_value = act
@@ -808,22 +771,21 @@ class ActionTest(unittest.TestCase):
         self.assertEqual(self.press(["open"]), (False, []))
 
 
-@unittest.skipIf(sys.platform == "win32", "pressing through the program that shows it")
 class AstrayTest(unittest.TestCase):
     """Before the click on a listed button of a page: what the browser says, what the picture says, and what is done about it."""
 
-    def click(self, lands=True, belied=False, drifts=False, old=True, memory=True, moves=False, page=True, role="push button", works=True, altered=False, hidden=False, times=1, **how):
+    def click(self, lands=True, belied=False, drifts=False, old=True, memory=True, moves=False, page=True, role="push button", works=True, altered=False, hidden=False, times=1, listed="", **how):
         e = el(1, role, "Buy", box=(100, 100, 110, 34))
         e.page, e.acc = page, mock.Mock()
         b = FakeBackend([e])
         b.did, b.memory = [], mock.Mock() if memory else None
         a = Agent(b, None, home="/tmp/x", options=Options(), sandbox=True)
         a._fresh("buy it")
-        with mock.patch.multiple("tandem.agent.a11y", now_at=mock.Mock(return_value=""), lands=mock.Mock(return_value=lands), lists_old=mock.Mock(return_value=old),
+        with mock.patch.multiple("spor.agent.a11y", now_at=mock.Mock(side_effect=lambda q: setattr(q, "moving", listed) or ""), lands=mock.Mock(return_value=lands), lists_old=mock.Mock(return_value=old),
                                  words=mock.Mock(return_value=([], [])), do_action=mock.Mock(return_value=works), focus=mock.Mock(return_value=works)) as _, \
                 mock.patch.multiple(aim, drifts=mock.Mock(return_value=drifts), restless=mock.Mock(return_value=moves), belied=mock.Mock(return_value=belied),
                                     altered=mock.Mock(return_value=altered), hidden=mock.Mock(return_value=hidden)):
-            from tandem import a11y
+            from spor import a11y
             for left in range(times, 0, -1):
                 e.moving = ""
                 try:
@@ -841,6 +803,7 @@ class AstrayTest(unittest.TestCase):
         self.assertEqual(self.click(lands=False), "pressed")                     # something covers it, or it is somewhere else
         self.assertEqual(self.click(belied=True), "pressed")                     # a lookalike stands there: Chrome's blind spot
         self.assertEqual(self.click(drifts=True), "pressed")
+        self.assertEqual(self.click(listed="listed"), "pressed")                 # the list itself says that it moves
 
     def test_a_browser_that_keeps_its_list_up_to_date(self):
         """Firefox: what it lists is right, so the picture is not read. What covers a button still counts."""
@@ -916,7 +879,6 @@ class Node:
         return self.up
 
 
-@unittest.skipIf(sys.platform == "win32", "how Linux programs list things")
 class WordsTest(unittest.TestCase):
     """What is written in a button and next to it, and where the browser lists that."""
 
@@ -931,7 +893,7 @@ class WordsTest(unittest.TestCase):
         return page, cards
 
     def ask(self, acc, off=(0, 0), **kw):
-        from tandem import a11y_linux
+        from spor import a11y_linux
         e = el(1, "push button", "Buy", box=acc.box)
         e.acc, e.raw, e.off = acc, (*acc.box, "Buy"), off
         return a11y_linux.words(e, **kw)
@@ -961,13 +923,12 @@ class WordsTest(unittest.TestCase):
         self.assertLess(sum(q.asked for c in cards for q in (c, *c.kids, *c.kids[0].kids, *c.kids[2].kids)), 100)
 
 
-@unittest.skipIf(sys.platform == "win32", "how Linux programs list things")
 class LandsTest(unittest.TestCase):
     """The browser is asked what is at the point that will be clicked."""
 
     def ask(self, *answers, doc=True):
         """answers: (from this many seconds on, what it says)."""
-        from tandem import a11y_linux
+        from spor import a11y_linux
         word = Node("static", "Buy")
         button = Node("push button", "Buy", kids=[word])
         other = Node("push button", "Buy")

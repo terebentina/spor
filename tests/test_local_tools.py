@@ -8,16 +8,16 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fakes import FakeBackend, FakeBrain, FakeOverlay, NoCalls, el, home_with_docs, tree  # noqa: E402  (sets the temporary folders first)
+from fakes import FakeBackend, FakeBrain, FakeOverlay, NoCalls, el, home_with_docs, tree, until_over  # noqa: E402  (sets the temporary folders first)
 
-from tandem import app, draw, numbers  # noqa: E402
-from tandem.agent import Agent, Options, answers_own_question  # noqa: E402
-from tandem.backends.base import MOUSE_SPEEDS, Backend  # noqa: E402
-from tandem.brain import NO_MODEL, NoModel, NoModelError  # noqa: E402
-from tandem.cloud import make_brain  # noqa: E402
-from tandem.dryrun import DryRunBackend  # noqa: E402
-from tandem.session import Session  # noqa: E402
-from tandem.voice import Speech  # noqa: E402
+from spor import app, draw, numbers  # noqa: E402
+from spor.agent import Agent, Options, answers_own_question  # noqa: E402
+from spor.backends.base import MOUSE_SPEEDS, Backend  # noqa: E402
+from spor.brain import NO_MODEL, NoModel, NoModelError  # noqa: E402
+from spor.cloud import make_brain  # noqa: E402
+from spor.dryrun import DryRunBackend  # noqa: E402
+from spor.session import Session  # noqa: E402
+from spor.voice import Speech  # noqa: E402
 
 
 def agent(els, brain=None, **kw):
@@ -180,7 +180,7 @@ class IslandTextBarTest(unittest.TestCase):
             time.sleep(0.01)
 
     def test_the_overlay_passes_on_the_bar_and_the_undo_button(self):
-        from tandem.overlay import Overlay
+        from spor.overlay import Overlay
         ov = Overlay.__new__(Overlay)
         got = []
         ov.on_stop, ov._on_close, ov.close_asked, ov.answers, ov.ready, ov.layout, ov.island, ov.layer = \
@@ -204,18 +204,18 @@ class IslandTextBarTest(unittest.TestCase):
         self.pump(s)
         self.assertEqual(s.agent.extra_user_text, ["make it bold"])
         self.assertFalse(s.agent.pause_event.is_set())
-        s.handle(Speech("final", "OpenView, stop", time.time(), time.time()))   # and the voice still works
+        s.handle(Speech("final", "Hey Spor, stop", time.time(), time.time()))   # and the voice still works
         self.drain(s)
         self.assertEqual(s.history[-1]["status"], "stopped")
 
     def test_typed_yes_never_approves(self):
         s, b, ov = self.session([{"action": "click", "id": 1}], [el(1, "push button", "Send", page=True)], answer=None, hold=True)
-        s.handle(Speech("final", "OpenView, send the message", time.time(), time.time()))
+        s.handle(Speech("final", "Hey Spor, send the message", time.time(), time.time()))
         t0 = time.time()
         while not s._awaiting and time.time() - t0 < 5:
             time.sleep(0.01)
         self.assertTrue(s._awaiting)
-        for yes in ("yes", "Yes, do it", "OpenView, yes"):
+        for yes in ("yes", "Yes, do it", "Hey Spor, yes"):
             ov.on_typed(yes)
             self.pump(s)
             self.assertIsNone(s._voice_answer, yes)
@@ -227,7 +227,7 @@ class IslandTextBarTest(unittest.TestCase):
 
     def test_spoken_yes_still_approves(self):
         s, b, ov = self.session([{"action": "click", "id": 1}], [el(1, "push button", "Send", page=True)], answer=None, hold=True)
-        s.handle(Speech("final", "OpenView, send the message", time.time(), time.time()))
+        s.handle(Speech("final", "Hey Spor, send the message", time.time(), time.time()))
         t0 = time.time()
         while not s._awaiting and time.time() - t0 < 5:
             time.sleep(0.01)
@@ -238,7 +238,7 @@ class IslandTextBarTest(unittest.TestCase):
     def test_the_undo_button_puts_the_files_back(self):
         s, b, ov = self.session([{"action": "write_file", "path": "~/Documents/n.txt", "text": "new"}, {"action": "done", "summary": "ok"}], answer=True)
         docs = s.roots[0]
-        s.handle(Speech("final", "OpenView, write new into ~/Documents/n.txt", time.time(), time.time()))
+        s.handle(Speech("final", "Hey Spor, write new into ~/Documents/n.txt", time.time(), time.time()))
         self.drain(s)
         self.assertTrue(any(m.get("can_undo") for m in ov.sent))
         ov.on_undo()
@@ -257,16 +257,12 @@ class NoModelTest(unittest.TestCase):
         ov = FakeOverlay()
         b = FakeBackend(SCREEN)
         s = Session(b, brain, home, None, [str(docs)], Options(speed="fast"), overlay=ov, log=lambda t: None)
-        s.handle(Speech("final", "OpenView, write a poem about the sea", time.time(), time.time()))
+        s.handle(Speech("final", "Hey Spor, write a poem about the sea", time.time(), time.time()))
         self.assertFalse(s.running())
         self.assertIn({"say": NO_MODEL}, ov.sent)
         for cmd, did in (("scroll down", "scroll"), ("show numbers", None), ("click 2", "click")):
-            s.handle(Speech("final", f"OpenView, {cmd}", time.time(), time.time()))
-            t0 = time.time()
-            while (s.running() or s.result is not None) and time.time() - t0 < 5:
-                if not s.running() and s.result is not None:
-                    s._finish()
-                time.sleep(0.01)
+            s.handle(Speech("final", f"Hey Spor, {cmd}", time.time(), time.time()))
+            until_over(s)
             self.assertTrue(s.history[-1]["status"].startswith("done"), (cmd, s.history[-1]))
             if did:
                 self.assertEqual(b.did[-1][0], did, cmd)
@@ -295,12 +291,13 @@ class MouseSpeedTest(unittest.TestCase):
 
     def test_the_wayland_pointer_glides_and_each_point_counts_as_its_own(self):
         try:
-            from tandem.backends.wayland import WaylandDesktop
+            from spor.backends.wayland import WaylandDesktop
         except (ImportError, ValueError) as e:
             self.skipTest(f"no Wayland backend here: {e}")
         sent = []
         stub = types.SimpleNamespace(_cursor=(0.0, 0.0), _our_moves=[], _rd=lambda m, f, args: sent.append(args),
                                      stream=1, screen_size=lambda: (1920, 1080), glide_for=Backend.glide_for.__get__(Backend().set_mouse_speed("balanced")))
+        stub.put = lambda x, y: WaylandDesktop.put(stub, x, y)
         WaylandDesktop.move(stub, 120, 60)
         self.assertEqual(len(sent), MOUSE_SPEEDS["balanced"][0])
         self.assertEqual(sent[-1][1:], (120.0, 60.0))

@@ -1,6 +1,6 @@
 """End-to-end voice test in the private Wayland session: synthetic speech goes in through the
 listener in real time; the agent works on real apps; the panel shows; files are checked.
-Run: .venv/bin/python tests/voice_session.py   (TANDEM_MODEL=deepseek for the cloud model)"""
+Run: .venv/bin/python tests/voice_session.py   (SPOR_MODEL=deepseek for the cloud model)"""
 import json
 import os
 import sys
@@ -10,22 +10,22 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-os.environ["TANDEM_DATA"] = os.path.expanduser("~/.local/share/tandem")
-from tandem.voice import Listener, QueueMic, Speaker  # noqa: E402
+os.environ["SPOR_DATA"] = os.path.expanduser("~/.local/share/spor")
+from spor.voice import Listener, QueueMic, Speaker  # noqa: E402
 
 LINES = {
-    "task": ("af_heart", "OpenView, open the text editor, write buy milk, and save it as tilde slash documents slash list dot txt."),
-    "early": ("af_heart", "OpenView, open the text editor and write the word hello."),
+    "task": ("af_heart", "Hey Spor, open the text editor, write buy milk, and save it as tilde slash documents slash list dot txt."),
+    "early": ("af_heart", "Hey Spor, open the text editor and write the word hello."),
     "steer": ("af_heart", "Write goodbye instead of hello."),
     "chat": ("am_michael", "Are you coming to dinner with us tonight?"),
-    "long": ("af_heart", "OpenView, open the text editor and write a story about a whale, then save it as whale dot txt in my documents."),
+    "long": ("af_heart", "Hey Spor, open the text editor and write a story about a whale, then save it as whale dot txt in my documents."),
     "stop": ("af_heart", "Stop."),
     "idle_chat": ("am_michael", "The weather is nice today."),
-    "delete": ("af_heart", "OpenView, delete the file old report dot txt in my documents."),
-    "undo": ("af_heart", "OpenView, undo that."),
+    "delete": ("af_heart", "Hey Spor, delete the file old report dot txt in my documents."),
+    "undo": ("af_heart", "Hey Spor, undo that."),
 }
 tts = Speaker()
 if tts.proc is None:
@@ -64,13 +64,13 @@ def wait(cond, t):
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem import vision
-    from tandem.agent import Options
-    from tandem.backends import wayland
-    from tandem.cli import use_api_model
-    from tandem.cloud import make_brain
-    from tandem.overlay import Overlay
-    from tandem.session import Session
+    from spor import vision
+    from spor.agent import Options
+    from spor.backends import wayland
+    from spor.cli import use_api_model
+    from spor.cloud import make_brain
+    from spor.overlay import Overlay
+    from spor.session import Session
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     docs = sb.home / "Documents"
@@ -82,8 +82,8 @@ try:
     mic = QueueMic()
     li = Listener(mic)
     li.start()
-    use_api_model(os.environ.get("TANDEM_API_MODEL"))
-    brain = make_brain()   # the local model, or the one in TANDEM_MODEL
+    use_api_model(os.environ.get("SPOR_API_MODEL"))
+    brain = make_brain()   # the local model, or the one in SPOR_MODEL
     brain.warm()
     s = Session(b, brain, str(sb.home), sb.launch, [str(docs), str(sb.home / "Desktop")], Options(), listener=li, overlay=ov,
                 sandbox=True, confirm_seconds=15)
@@ -133,7 +133,7 @@ try:
     dur = mic.play(wav["stop"])
     wait(lambda: not s.running(), 20)
     wait(lambda: len(s.history) > n, 5)
-    stops = [json.loads(x) for x in open(Path(os.environ["TANDEM_DATA"]) / "sessions" / ("voice-" + s.sid) / "events.jsonl")]
+    stops = [json.loads(x) for x in open(Path(os.environ["SPOR_DATA"]) / "sessions" / ("voice-" + s.sid) / "events.jsonl")]
     early = [e["after_speech_start_s"] for e in stops if e["kind"] == "stop_early"]
     stops = [e for e in stops if e["kind"] == "stop"]
     check("'stop' ends a running task", s.history[-1]["status"] == "stopped" and not (docs / "whale.txt").exists(),
@@ -150,7 +150,7 @@ try:
     print("latency, end of speech to first action (s):", [x["speech_end_to_first_action_s"] for x in s.latencies])
     s.quit.set()
     th.join(15)
-    ev = [json.loads(x) for x in open(Path(os.environ["TANDEM_DATA"]) / "sessions" / ("voice-" + s.sid) / "events.jsonl")]
+    ev = [json.loads(x) for x in open(Path(os.environ["SPOR_DATA"]) / "sessions" / ("voice-" + s.sid) / "events.jsonl")]
     for e in ev:
         if e["kind"] in ("heard", "early_start", "paused", "resumed", "steer", "stop"):
             print("  ", {k: v for k, v in e.items() if k != "t"})

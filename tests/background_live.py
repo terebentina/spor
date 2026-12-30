@@ -1,7 +1,7 @@
 """Live test, inside the wall: --background leaves the user's pointer and keyboard alone.
 
 Desktop A (a headless KWin) plays the user's own desktop, with a window that writes down every key and click it
-gets. OpenView runs a task with --background from inside A's session, the way a user starts it: it opens a page in
+gets. Spor runs a task with --background from inside A's session, the way a user starts it: it opens a page in
 a desktop of its own, clicks a button there and types into a field. The page reports what it received.
 Checked: the page got the click and the text; A's window got nothing; A's pointer never moved; the island showed
 up on A with its live picture.
@@ -21,8 +21,8 @@ sys.path.insert(0, str(ROOT))
 CHILD = r'''
 import json, os, sys, time
 sys.path.insert(0, sys.argv[1])
-from tandem import background
-from tandem.agent import Options
+from spor import background
+from spor.agent import Options
 
 class Script:
     """Open the page, press its button, type into its field, done. Finds the ids by name, as a model would."""
@@ -102,7 +102,7 @@ def check(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name, extra, flush=True)
 
 
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 front = Sandbox("bgfront", 78, kind="wayland").start(fresh=True)
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
@@ -111,7 +111,7 @@ code = 1
 try:
     os.environ.update(front.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(front.home / ".local/share")
-    from tandem.backends import wayland
+    from spor.backends import wayland
     wayland.STATE_DIR = front.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     a = wayland.WaylandDesktop().start()
@@ -128,7 +128,7 @@ try:
     cursor0, t0 = tuple(a._cursor), time.time()
     env = front.app_env("plain")             # the user's session, as a terminal in it would have it
     import site
-    env.update(HOME=str(front.home), PYTHONPATH=str(ROOT), TANDEM_DATA=str(front.dir / "data"),
+    env.update(HOME=str(front.home), PYTHONPATH=str(ROOT), SPOR_DATA=str(front.dir / "data"),
                XDG_DATA_HOME=str(front.home / ".local/share"), PYTHONUSERBASE=site.getuserbase())   # the packages stay where they are
     child_log = front.dir / "child.log"
     child = subprocess.Popen([str(ROOT / ".venv/bin/python"), "-u", "-c", CHILD, str(ROOT), f"http://127.0.0.1:{srv.server_address[1]}/"],
@@ -137,7 +137,7 @@ try:
 
     def look_for_island():
         while child.poll() is None:
-            for pid in subprocess.run(["pgrep", "-f", "tandem.overlay"], capture_output=True, text=True).stdout.split():
+            for pid in subprocess.run(["pgrep", "-f", "spor.overlay"], capture_output=True, text=True).stdout.split():
                 a.own_pids.add(int(pid))
             if a.overlay_boxes():
                 island.append(a.overlay_boxes()[0])
@@ -174,6 +174,6 @@ except Exception:  # noqa: BLE001
     traceback.print_exc()
 finally:
     front.stop()
-    subprocess.run(["pkill", "-f", "tandem/background"], capture_output=True)
+    subprocess.run(["pkill", "-f", "spor/background"], capture_output=True)
 print(f"{sum(ok)}/{len(ok)} passed", flush=True)
 os._exit(code)

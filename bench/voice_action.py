@@ -1,8 +1,8 @@
 """From the last sound of a spoken command to the moment it happens on the screen.
 
   .venv/bin/python bench/voice_action.py --prepare         makes the spoken sentences (Kokoro, needs Node.js)
-  scripts/contained.sh --see ~/.cache/tandem-bench/voice --see ~/.cache/huggingface -- dbus-run-session -- .venv/bin/python bench/voice_action.py
-  ... --model 2         also tasks that need the model (TANDEM_MODEL), each twice: to the first action only
+  scripts/contained.sh --see ~/.cache/spor-bench/voice --see ~/.cache/huggingface -- dbus-run-session -- .venv/bin/python bench/voice_action.py
+  ... --model 2         also tasks that need the model (SPOR_MODEL), each twice: to the first action only
 
 The page itself writes down when the click, key or scroll arrived. Everything the app does is in the time: hearing that the sentence
 is over, speech to text, understanding, the safety gate, the step."""
@@ -19,14 +19,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "bench"))
 from voice_turns import VOICES, speak  # noqa: E402
-from tandem.sandbox import Sandbox  # noqa: E402
-from tandem.voice import SR  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
+from spor.voice import SR  # noqa: E402
 
-CACHE = Path.home() / ".cache/tandem-bench/voice"
-PLAIN = [("Tandem, scroll down.", "scroll down"), ("Tandem, scroll up.", "scroll up"), ("Tandem, click sign in.", "click"), ("Tandem, press escape.", "key Escape"),
-         ("Tandem, press enter.", "key Enter"), ("Tandem, reload the page.", "load"), ("Tandem, zoom in.", "zoom")]
-TASKS = ["Tandem, open the text editor and write the word hello.", "Tandem, make a folder called holidays in my documents.", "Tandem, tell me what this page is about.",
-         "Tandem, write my name Sam into the name field.", "Tandem, show me where I can sign in."]
+CACHE = Path.home() / ".cache/spor-bench/voice"
+PLAIN = [("Hey Spor, scroll down.", "scroll down"), ("Hey Spor, scroll up.", "scroll up"), ("Hey Spor, click sign in.", "click"), ("Hey Spor, press escape.", "key Escape"),
+         ("Hey Spor, press enter.", "key Enter"), ("Hey Spor, reload the page.", "load"), ("Hey Spor, zoom in.", "zoom")]
+TASKS = ["Hey Spor, open the text editor and write the word hello.", "Hey Spor, make a folder called holidays in my documents.", "Hey Spor, tell me what this page is about.",
+         "Hey Spor, write my name Sam into the name field.", "Hey Spor, show me where I can sign in."]
 PAGE = b"""<title>Garden club</title><body style="margin:20px;font:16px sans-serif"><h1>Garden club</h1><p>We meet every Friday at six and swap seeds.</p>
 <button id=b>Sign in</button> <label>Name <input id=i></label><div style="height:9000px">tall</div><script>
 const t = () => performance.timeOrigin + performance.now();
@@ -67,14 +67,14 @@ def main() -> int:
     try:
         os.environ.update(sb.a11y_env())
         os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-        from tandem.agent import Options
-        from tandem.backends import wayland
-        from tandem.brain import Brain
-        from tandem.cli import use_api_model
-        from tandem.cloud import make_brain
-        from tandem.overlay import Overlay
-        from tandem.session import Session
-        from tandem.voice import Listener, QueueMic
+        from spor.agent import Options
+        from spor.backends import wayland
+        from spor.brain import Brain
+        from spor.cli import use_api_model
+        from spor.cloud import make_brain
+        from spor.overlay import Overlay
+        from spor.session import Session
+        from spor.voice import Listener, QueueMic
         wayland.STATE_DIR = sb.dir / "state"
         wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
         b = wayland.WaylandDesktop().start()
@@ -90,7 +90,7 @@ def main() -> int:
         li = Listener(mic)
         li.start()
         if rounds:
-            use_api_model(os.environ.get("TANDEM_API_MODEL"))
+            use_api_model(os.environ.get("SPOR_API_MODEL"))
             brain = make_brain()
         else:
             brain = Brain("none")
@@ -142,7 +142,7 @@ def main() -> int:
         of = sum(r["kind"] == kind for r in rows)
         if ms:
             print(f"{kind:22} {len(ms)} of {of} happened   p50 {statistics.median(ms):.0f} ms   p95 {ms[round(.95 * (len(ms) - 1))]} ms   max {ms[-1]} ms")
-    if (out := os.environ.get("TANDEM_BENCH_OUT")):
+    if (out := os.environ.get("SPOR_BENCH_OUT")):
         (Path(out) / "voice_action.json").write_text(json.dumps(rows, indent=1))
     return 0
 

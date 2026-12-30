@@ -24,8 +24,8 @@ if (t && e.labels && [...e.labels].some(l => l.contains(t))) return 1; for (let 
 
 
 def look(b, tab, name, rnd, most=36):
-    from tandem import a11y, aim
-    from tandem.elements import SAYS
+    from spor import a11y, aim
+    from spor.elements import SAYS
     tab.js(JS)
     tab.js(AT)
     tab.js("__q.forEach((e, i) => e.setAttribute('aria-keyshortcuts', 'ov' + i)); 1")
@@ -58,7 +58,7 @@ def look(b, tab, name, rnd, most=36):
             t.append(time.time())
             if why or e.moving:
                 continue
-            on = a11y.lands(e)                              # as OpenView does it before a click: the browser is asked, then the picture is read
+            on = a11y.lands(e)                              # as Spor does it before a click: the browser is asked, then the picture is read
             t.append(time.time())
             own, around = a11y.words(e)
             belied = aim.belied(b, own, around)
@@ -74,14 +74,14 @@ def look(b, tab, name, rnd, most=36):
 
 
 def run(a):
-    from tandem.sandbox import Sandbox
+    from spor.sandbox import Sandbox
     k, n = map(int, a.part.split("/"))
     port = 9450 + k
     sb = Sandbox(f"ca{k}", 84 + k, size=(1920, 1080), kind="wayland").start(fresh=True)
     try:
         os.environ.update(sb.a11y_env())
         os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-        from tandem.backends import wayland
+        from spor.backends import wayland
         wayland.STATE_DIR = sb.dir / "state"
         wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
         b = wayland.WaylandDesktop().start()
@@ -110,7 +110,7 @@ def show(only):
     print(f"{len({r['site'] for r in rows})} websites, {len({(r['site'], r['role'], r['name'], *r['raw']) for r in rows})} things")
     for what, some in (("at rest", [r for r in rows if r["phase"] == "rest"]), ("after the page was moved", [r for r in rows if r["phase"] == "moved"]), ("all", rows)):
         hit, miss = [r for r in some if r["lands"]], [r for r in some if not r["lands"]]
-        print(f"{what}: a click where it is listed would miss {len(miss)} of {len(some)}. OpenView pressed {sum(not r['mouse'] for r in miss)} of these {len(miss)} through the browser, "
+        print(f"{what}: a click where it is listed would miss {len(miss)} of {len(some)}. Spor pressed {sum(not r['mouse'] for r in miss)} of these {len(miss)} through the browser, "
               f"and without need {sum(not r['mouse'] for r in hit)} of the other {len(hit)}")
         print(f"   of the {len(miss)}, the browser alone said so for {sum(r['on'] is False for r in miss)}, the picture alone for {sum(bool(r['belied']) for r in miss)}")
     ms = lambda i: sorted(r["ms"][i] for r in rows)  # noqa: E731

@@ -1,0 +1,198 @@
+"""Every program installed on this computer, found by the name people use for it: "Calc", "VLC", "Files", "Settings"."""
+from __future__ import annotations
+
+import configparser
+import os
+import re
+import shlex
+import shutil
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+KINDS = {  # what a program is called when nobody says its own name -> its category in the menu
+    "spreadsheet": "Spreadsheet", "word processor": "WordProcessor", "presentation": "Presentation", "calculator": "Calculator",
+    "terminal": "TerminalEmulator", "console": "TerminalEmulator", "email": "Email", "mail": "Email", "email client": "Email", "mail client": "Email",
+    "video player": "Player", "media player": "Player", "music player": "Player", "image editor": "RasterGraphics", "calendar": "Calendar",
+    "code editor": "IDE", "ide": "IDE"}
+# how people say it -> what the menu calls it
+NICKNAMES = {"vs code": "visual studio code", "vscode": "visual studio code", "obs": "obs studio", "calc": "libreoffice calc", "writer": "libreoffice writer",
+             "impress": "libreoffice impress", "gimp": "gnu image manipulation program", "task manager": "system monitor", "teams": "microsoft teams"}
+# programs that only start others: "python" is not the name of every program written in it
+STARTERS = {"env", "flatpak", "sh", "bash", "python", "python3", "java", "wine", "electron", "snap", "gtk-launch", "kstart"}
+FILLER = re.compile(r"\b(the|my|app|application|program|window)\b|\.(desktop|exe|lnk)$", re.I)
+
+
+@dataclass
+class App:
+    name: str
+    argv: list[str]
+    names: set[str] = field(default_factory=set)
+    kinds: set[str] = field(default_factory=set)
+    window: str = ""             # part of its window class
+    terminal: bool = False       # it is a terminal: a file given to it would be run
+    links: bool = False          # it takes web addresses
+
+
+_found: tuple[float, list[App]] = (0.0, [])
+_read: dict[str, tuple] = {}     # menu file -> (its time and size, what it says)
+_looking = threading.Lock()
+
+
+def _tidy(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w+#.]+", " ", FILLER.sub(" ", s.lower()))).strip()
+
+
+def _folders() -> list[Path]:
+    home = Path(os.path.expanduser("~"))
+    data = [os.environ.get("XDG_DATA_HOME") or home / ".local/share", *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"),
+            home / ".local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop"]
+    return list(dict.fromkeys(Path(d) / "applications" for d in data if str(d)))
+
+
+def read_entry(path: Path, base: Path) -> App | None:
+    """One menu entry (a .desktop file); None if it is not meant for the menu or not installed."""
+    c = configparser.RawConfigParser(strict=False, interpolation=None, delimiters=("=",), comment_prefixes=("#",))
+    c.optionxform = str
+    try:
+        c.read_string(path.read_text("utf-8", "replace"))
+        e = dict(c["Desktop Entry"])
+        argv = [w for w in shlex.split(e.get("Exec", "")) if not re.fullmatch(r"%[a-zA-Z]|@@\w*", w)]
+    except (OSError, ValueError, KeyError, configparser.Error):
+        return None
+    if e.get("Type") != "Application" or "true" in (e.get("NoDisplay", "").lower(), e.get("Hidden", "").lower(), e.get("Terminal", "").lower()) or not argv:
+        return None
+    if not shutil.which(e.get("TryExec") or argv[0]) or not shutil.which(argv[0]):
+        return None
+    kinds = {k for k in e.get("Categories", "").split(";") if k}
+    ident = ".".join(path.relative_to(base).with_suffix("").parts)
+    name, short = e.get("Name") or ident, (ident.rsplit(".", 1)[-1], os.path.basename(argv[0]))
+    said = [x for x in short if x.lower() not in STARTERS and (len(x) > 3 or _tidy(x) in _tidy(name))]      # not "gui" of org.example.gui
+    names = {_tidy(x) for x in (name, e.get("GenericName", ""), ident, *said)}
+    return App(name, argv, names - {""}, kinds, (e.get("StartupWMClass") or "").lower(),
+               "TerminalEmulator" in kinds, "x-scheme-handler/http" in e.get("MimeType", ""))
+
+
+def _linux() -> list[App]:
+    seen, out = set(), []
+    for base in _folders():
+        for f in sorted(base.rglob("*.desktop")) if base.is_dir() else ():
+            ident = str(f.relative_to(base))
+            if ident in seen:           # the user's own entry goes before the system's
+                continue
+            seen.add(ident)
+            try:
+                at = (os.stat(f).st_mtime_ns, os.stat(f).st_size)
+            except OSError:
+                continue
+            if _read.get(str(f), (None,))[0] != at:
+                _read[str(f)] = (at, read_entry(f, base))
+            if (app := _read[str(f)][1]) is not None:
+                out.append(app)
+    return out
+
+
+def shown_name(window: dict) -> str:
+    """A window's program as people call it: "org.mozilla.firefox" -> "Firefox", "google-chrome" -> "Google Chrome"."""
+    name = re.sub(r"\.exe$", "", str(window.get("app") or window.get("cls") or ""), flags=re.I)
+    name = name.rsplit(".", 1)[-1].replace("-", " ").replace("_", " ").strip()
+    return " ".join(w[:1].upper() + w[1:] for w in name.split()) or "this window"
+
+
+def installed(fresh: bool = False) -> list[App]:
+    """Nobody waits for the list twice: after the first time, an old one is good enough while a new one is made."""
+    global _found
+    if fresh or not _found[1]:
+        with _looking:
+            _found = (time.time(), _linux())
+    elif time.time() - _found[0] > 60 and not _looking.locked():
+        old = _found[1]
+        _found = (time.time(), old)
+        threading.Thread(target=installed, args=(True,), daemon=True, name="programs").start()
+        return old
+    return _found[1]
+
+
+# names of programs that are also plain words: "write code", "the files on my desktop", "a text to Anna"
+PLAIN_WORDS = {"code", "files", "file", "text", "text editor", "notes", "photos", "maps", "weather", "contacts", "settings", "system settings", "clock", "music",
+               "videos", "video", "mail", "calendar", "books", "web", "camera", "discover", "software", "store", "documents", "messages", "messenger", "terminal",
+               "console", "desktop", "tasks", "podcasts", "news", "zoom", "signal", "steam", "element", "spectacle", "explorer", "main", "player", "app", "gjs"}
+
+
+def names_it(text: str, window: dict) -> bool:
+    """Do these words name the program of this window? By its name, not by its kind ("the text editor") and not by the window's title.
+    A name that is also a plain word counts only where it is clearly the program: "switch to Code", "the Files app"."""
+    cls = (window.get("app") or "").lower().removesuffix(".exe")
+    if not cls:
+        return False
+    tail = cls.rsplit(".", 1)[-1]
+    names = {tail, tail.removeprefix("jetbrains-")}
+    for a in installed():
+        if cls in a.names or a.window and a.window == cls:
+            names |= {a.name.lower()} | {n for n, long in NICKNAMES.items() if long == a.name.lower()}
+    said = " ".join(text.lower().split())
+    for n in names:
+        if len(n) < 2:
+            continue
+        at = rf"(?<![\w./~-]){re.escape(n)}(?![\w/-]|\.\w)"
+        if n in PLAIN_WORDS:
+            at = rf"\b(?:switch(?:ing)? to|go to|bring up|focus)\s+(?:the\s+|my\s+)?{at}(?=\s*(?:$|[.,;!?]|and\b|then\b))|{at}\s+(?:app|application|program|window)\b"
+        if said == n or re.search(at, said):
+            return True
+    return False
+
+
+def _usual(kind: str, hit: list[App]) -> App | None:
+    """The one of these programs that the user's desktop opens for this kind of thing, if it says so (only for terminals)."""
+    if kind != "TerminalEmulator":
+        return None
+    try:
+        said = re.search(r"^TerminalApplication=(\S+)", (Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kdeglobals").read_text("utf-8", "replace"), re.M)
+    except OSError:
+        said = None
+    want = os.path.basename(said.group(1) if said else os.environ.get("TERMINAL") or "")
+    return next((a for a in hit if want and os.path.basename(a.argv[0]) == want), None)
+
+
+def exact(name: str, apps: list[App] | None = None) -> App | None:
+    """The installed program with this very name, nickname or kind. None when the words only resemble one."""
+    apps = installed() if apps is None else apps
+    want = _tidy(name)
+    kind = KINDS.get(want, "-")
+    if usual := _usual(kind, [a for a in apps if kind in a.kinds]):
+        return usual
+    for w in filter(None, (want, NICKNAMES.get(want))):
+        for test in (lambda a: w == _tidy(a.name), lambda a: w in a.names, lambda a: kind in a.kinds):
+            hit = [a for a in apps if test(a)]
+            if hit:
+                return min(hit, key=lambda a: len(a.name))
+    return None
+
+
+def _starts(long: str, short: str) -> bool:
+    """long begins with short as whole words: "gimp image" with "gimp", never "microsoft teams" with "micro"."""
+    return long == short or long.startswith(short) and not long[len(short)].isalnum()
+
+
+def find(name: str, apps: list[App] | None = None) -> App | None:
+    """The installed program the user means, or None if that is not clear."""
+    apps = installed() if apps is None else apps
+    want = _tidy(name)
+    if not want:
+        return None
+    if (app := exact(name, apps)) is not None:
+        return app
+    words = set(want.split())
+    hit = [a for a in apps if any(words <= set(re.split(r"[ ._]+", n)) for n in a.names)] or \
+          [a for a in apps if len(want) >= 4 and any(_starts(n, want) or (len(n) >= 4 and _starts(want, n)) for n in a.names)]
+    return min(hit, key=lambda a: len(a.name)) if hit else None
+
+
+def similar(name: str, limit: int = 8) -> list[str]:
+    from difflib import get_close_matches
+    apps = installed()
+    by = {n: a.name for a in apps for n in a.names}
+    near = [by[n] for n in get_close_matches(_tidy(name), by, limit, 0.5)]
+    return list(dict.fromkeys(near)) or sorted(a.name for a in apps)[:40]

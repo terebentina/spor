@@ -1,4 +1,4 @@
-"""The step loop (tandem/agent.py): what the model gets to see, when work counts as finished, what the user is asked and what they are told."""
+"""The step loop (spor/agent.py): what the model gets to see, when work counts as finished, what the user is asked and what they are told."""
 from __future__ import annotations
 
 import base64
@@ -17,9 +17,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.fakes import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (first: it points the data folder somewhere else)
-from tandem import agent as agent_mod  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
-from tandem.rewind import Rewind  # noqa: E402
+from spor import agent as agent_mod  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
+from spor.rewind import Rewind  # noqa: E402
 
 RED, BLUE = (220, 0, 0), (0, 0, 220)          # the user's own window, which the model must not see; the program it works in
 
@@ -267,7 +267,7 @@ class SentAlongTest(unittest.TestCase):
         brain = Strong([{"action": "remember", "note": "Wai's thread about agents", "link": right},
                         write("posts.txt", f"Wai: agents {wrong}\n", more=[{"action": "done", "summary": "Saved with its link."}]),
                         {"action": "edit_text", "path": "~/Documents/posts.txt", "old": wrong, "new": right}, {"action": "done", "summary": "Fixed."}])
-        with mock.patch.dict(os.environ, {"TANDEM_MEMORY_VAULT": tempfile.mkdtemp(dir=TMP)}):
+        with mock.patch.dict(os.environ, {"SPOR_MEMORY_VAULT": tempfile.mkdtemp(dir=TMP)}):
             a = work("Collect the posts about agents on X and write them with their links to posts.txt", brain, FakeBackend([el(1, "link", "Wai", value=right)]))
         self.assertIn(right, (a.docs / "posts.txt").read_text())
         self.assertEqual(a.result["summary"], "Fixed.")

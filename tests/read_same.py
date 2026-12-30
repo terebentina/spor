@@ -1,4 +1,4 @@
-"""The list of what is on the screen must be the same whether it is read question by question or in bulk (tandem/bulk.py).
+"""The list of what is on the screen must be the same whether it is read question by question or in bulk (spor/bulk.py).
 Run: scripts/contained.sh -- .venv/bin/python tests/read_same.py [firefox chrome editor files settings dialog code]
 Each program is read in the old way, in the new way, and in the old way again: what differs between the two old readings has changed by itself."""
 import http.server
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 want = sys.argv[1:] or ["firefox", "chrome", "editor", "files", "settings", "dialog"]
 ok = []
@@ -56,9 +56,9 @@ sb = Sandbox("sm", 79, kind="wayland").start(fresh=True)
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem import a11y_linux as ax
-    from tandem import bulk
-    from tandem.backends import wayland
+    from spor import a11y_linux as ax
+    from spor import bulk
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()
@@ -66,7 +66,7 @@ try:
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     def read(way):
-        os.environ["TANDEM_BULK"] = way
+        os.environ["SPOR_BULK"] = way
         t = time.perf_counter()
         els = b.snapshot(max_elems=400)
         return els, (time.perf_counter() - t) * 1000
@@ -95,7 +95,7 @@ try:
               f"{len(old)} and {len(new)} things, {len(bad)} differ\n   " + "\n   ".join(bad[:12]))
         t = time.perf_counter()
         wrong = [e.name for e, o in zip(new, old) if getattr(e.acc, "path", 1) != getattr(o.acc, "path", 2) or (e.doc is None) != (o.doc is None) or e.doc is not None and e.doc.path != o.doc.path]
-        os.environ["TANDEM_BULK"], ax.EVERYTHING = "off", True
+        os.environ["SPOR_BULK"], ax.EVERYTHING = "off", True
         front, have = (b.active_window() or {}).get("title", ""), {(e.role, e.name, e.box) for e in new}
         lost = [(e.role, e.name[:40], e.win[:30]) for e in b.snapshot(max_elems=400) if (e.win == front or not e.win) and (e.role, e.name, e.box) not in have]
         ax.EVERYTHING = False
@@ -188,7 +188,7 @@ try:
         check("code: it opens", wait_for("Visual Studio Code", 40))
         time.sleep(6)
         same("code")
-    os.environ["TANDEM_BULK"] = "on"
+    os.environ["SPOR_BULK"] = "on"
     bulk.drop()
     b.stop() if hasattr(b, "stop") else None
 finally:

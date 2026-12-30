@@ -1,5 +1,5 @@
 """The connection to the model services against stand-ins on this computer: a question that nobody waits for any more, two questions at the
-same time, and what OpenView remembers about a service. No real service is asked."""
+same time, and what Spor remembers about a service. No real service is asked."""
 import json
 import os
 import tempfile
@@ -13,12 +13,12 @@ from unittest import mock
 import fakes
 from fakes import FakeBackend
 from test_wire import Proxy, Service, soon, through_a_proxy
-from tandem import cloud, providers, settle, wire
-from tandem.agent import Agent, Options
-from tandem.brain import Brain
+from spor import cloud, providers, settle, wire
+from spor.agent import Agent, Options
+from spor.brain import Brain
 
 WAIT = '{"thought": "t", "action": "wait"}'
-OURS = ("TANDEM_", "ANTHROPIC_", "DEEPSEEK_")
+OURS = ("SPOR_", "ANTHROPIC_", "DEEPSEEK_")
 
 
 def says(text=WAIT, **usage):
@@ -36,8 +36,8 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.addCleanup(mock.patch.stopall)
         self.dir = tempfile.mkdtemp(dir=fakes.TMP)
-        mock.patch.dict(os.environ, {"TANDEM_DATA": os.environ["TANDEM_DATA"]}).start()
-        for k in [k for k in os.environ if k.startswith(OURS) and k != "TANDEM_DATA" or k.lower().endswith("_proxy")]:
+        mock.patch.dict(os.environ, {"SPOR_DATA": os.environ["SPOR_DATA"]}).start()
+        for k in [k for k in os.environ if k.startswith(OURS) and k != "SPOR_DATA" or k.lower().endswith("_proxy")]:
             del os.environ[k]
         mock.patch.object(cloud, "KEY_FILE", Path(self.dir, "cfg/deepseek-key")).start()
         mock.patch.object(cloud, "_ENV", {}).start()
@@ -237,7 +237,7 @@ class TogetherTest(Case):
 
 class RememberedTest(Case):
     def test_a_server_on_this_computer_is_one_however_it_was_saved(self):
-        """"openview key --api-url http://localhost:1234/v1" counted as a service on the internet: early questions, which a model here has to
+        """"spor key --api-url http://localhost:1234/v1" counted as a service on the internet: early questions, which a model here has to
         finish one after the other (5.2 s for two steps instead of 3.6), and a notice that the screen leaves the computer."""
         cloud.save_service("http://localhost:1234/v1", "m", False)
         cloud.save_key("k")
@@ -272,7 +272,7 @@ class RememberedTest(Case):
         self.assertEqual((s.heads[1]["authorization"], json.loads(s.asked[1])["max_tokens"]), ("Bearer main-key", 8000))
 
     def test_a_refusal_without_a_name_is_put_down_to_what_was_left_out_last(self):
-        """It refused JSON mode without saying so. OpenView left out the word against thinking first, then JSON mode, and remembered both for two
+        """It refused JSON mode without saying so. Spor left out the word against thinking first, then JSON mode, and remembered both for two
         weeks; four questions later no word was left, and the model thought before every step."""
         def rule(n, body):
             d = json.loads(body)
@@ -317,8 +317,14 @@ class TriesTest(Case):
         mock.patch.object(wire.time, "sleep", lambda s: None).start()
 
     def test_a_service_that_says_how_long_it_is_full(self):
-        """It names the seconds: before that it is of no use to ask, and after the last wait there has to be a question."""
+        """It names the seconds: before that it is of no use to ask, and after the last wait there has to be a question. Every wait is told: 18 December 2026, the
+        island kept saying "paused" while the service was full."""
         told = []
+        brain, _ = self.one(lambda n, body: no(429) if n < 3 else says())
+        brain.on_busy = told.append
+        brain.decide("OBS")
+        self.assertEqual(told, ["The model service is busy. Trying again in 2 s.", "The model service is busy. Trying again in 4 s."])      # it names none
+        told.clear()
         brain, a, b = self.two(lambda n, body: no(429, **{"retry-after": "3"}))
         brain.on_busy = told.append
         brain.decide("OBS")
@@ -367,7 +373,7 @@ class TriesTest(Case):
 
     def test_a_list_of_models_that_breaks_off(self):
         with Proxy([b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{\"data\": ["]), self.assertRaises(cloud.CloudError):
-            providers.fetch_models(providers.provider("custom"), "k", "http://127.0.0.1:9/v1")
+            providers.read_models(providers.provider("custom"), "k", "http://127.0.0.1:9/v1")
 
 
 class WordsTest(Case):
@@ -397,9 +403,8 @@ class WordsTest(Case):
 
     def test_which_claude_may_hand_a_step_to_another_one(self):
         """platform.claude.com, "Server-side fallback", read 22 December 2026: these may, and Haiku refuses the setting."""
-        may = {m: "fallbacks" in self.claude(m)[2] for m in providers.CATALOG["anthropic"]["suggest"] + ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5"]}
-        self.assertEqual(may, {"claude-opus-5-6": True, "claude-sonnet-5-6": True, "claude-haiku-5-5": False, "claude-fable-5-2": True,
-                               "claude-opus-5-5": True, "claude-sonnet-5": False})
+        for model, may in (("claude-opus-5-6", True), ("claude-sonnet-5-6", True), ("claude-haiku-5-5", False), ("claude-fable-5-2", True), ("claude-opus-5-5", True), ("claude-sonnet-5", False)):
+            self.assertEqual("fallbacks" in self.claude(model)[2], may, model)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<title>Spor</title>
+<style>
+:root{--bg:#0b0b10;--card:#15161d;--line:#24252f;--ink:#eceef4;--dim:#8d91a0;--accent:#8a8f99;
+  --listening:#4d8cff;--thinking:#e0a83b;--acting:#36b36b;--waiting:#ff7a45;--paused:#c76bff;--blocked:#e6474d;--idle:#8a8f99;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{padding:calc(10px + var(--safe-t)) 16px 6px;display:flex;align-items:center;gap:10px}
+.mark{font-weight:700;letter-spacing:.2px;font-size:17px}
+.host{color:var(--dim);font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.net{width:8px;height:8px;border-radius:50%;background:var(--blocked)}
+.net.on{background:var(--acting)}
+.icon-btn{background:none;border:0;color:var(--dim);font-size:13px;padding:6px 8px;border-radius:8px}
+.icon-btn.on{color:var(--ink);background:#1d1e27}
+
+.island{margin:6px 14px 10px;padding:12px 14px;border-radius:22px;background:linear-gradient(#1b1c24,#121319);
+  border:1.5px solid color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 8px 26px #0008,0 0 22px color-mix(in srgb,var(--accent) 22%,transparent);
+  display:flex;gap:12px;align-items:center;transition:border-color .4s,box-shadow .4s}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.pulse .dot{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(.62);opacity:.55}}
+.st{min-width:0;flex:1}
+.label{font-weight:650;font-size:15px}
+.line{color:#c3c6d2;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#rec{color:var(--blocked);font-size:12px;font-weight:700;display:none}
+#rec.on{display:inline}
+
+main{flex:1;overflow-y:auto;padding:0 14px 12px;-webkit-overflow-scrolling:touch}
+.screen{position:relative;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
+.screen img{display:block;width:100%;height:auto;min-height:120px}
+.screen .cap{position:absolute;left:10px;top:8px;font-size:11px;color:#fff;background:#0009;padding:2px 8px;border-radius:9px}
+.screen.off{display:none}
+.screen.big{position:fixed;inset:0;z-index:20;border-radius:0;margin:0;background:#000;display:flex;align-items:center}
+.log{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.msg.you{align-self:flex-end;background:#26408a;border-bottom-right-radius:5px}
+.msg.spor{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
+.heard{align-self:flex-end;color:var(--dim);font-style:italic;font-size:14px;min-height:1em}
+.empty{color:var(--dim);font-size:14px;text-align:center;padding:18px 8px}
+
+.dock{padding:10px 12px calc(12px + var(--safe-b));background:linear-gradient(transparent,#07070b 30%);display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center}
+.type{flex:1;display:flex;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:4px 4px 4px 14px}
+.type input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font-size:16px;outline:none}
+.send{border:0;border-radius:20px;background:#2c4fb0;color:#fff;font-weight:650;padding:8px 14px}
+.send:disabled{opacity:.35}
+.actions{display:flex;gap:10px;align-items:center;justify-content:center}
+.talk{width:78px;height:78px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,#3b6cf0,#2346a8);color:#fff;
+  font-size:13px;font-weight:700;box-shadow:0 6px 20px #2346a866;touch-action:none;user-select:none;-webkit-user-select:none;position:relative}
+.talk svg{display:block;margin:0 auto 2px}
+.talk.rec{background:radial-gradient(circle at 50% 35%,#ff5a5f,#c2272d);box-shadow:0 0 0 var(--ring,0px) #ff5a5f44,0 6px 20px #c2272d66}
+.side{flex:1;display:flex;justify-content:center}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:10px 18px;font-weight:600;font-size:15px}
+.pill.stop{background:var(--blocked);border-color:var(--blocked);color:#fff}
+.pill[hidden]{display:none}
+
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:18px 16px calc(18px + var(--safe-b));background:#17181f;
+  border-top:2px solid var(--waiting);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #000a;transform:translateY(110%);transition:transform .25s}
+.sheet.on{transform:none}
+.sheet.new button{opacity:.45}
+.sheet h2{margin:0 0 6px;font-size:13px;color:var(--waiting);text-transform:uppercase;letter-spacing:.8px}
+.sheet p strong{font-size:18px}
+.sheet p{margin:0 0 12px;white-space:pre-wrap;font-size:16px;max-height:40vh;overflow:auto}
+.bar{height:4px;border-radius:2px;background:#2a2b35;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--waiting);width:100%}
+.choice{display:flex;gap:10px}
+.choice button{flex:1;padding:15px;border-radius:14px;border:0;font-size:17px;font-weight:700}
+.no{background:#2a2b35;color:var(--ink)}
+.yes{background:var(--acting);color:#fff}
+.shade{position:fixed;inset:0;background:#0007;z-index:25;display:none}
+.shade.on{display:block}
+
+.pairing{flex:1;display:none;flex-direction:column;justify-content:center;padding:30px;text-align:center;color:var(--dim)}
+.pairing b{color:var(--ink)}
+body.unpaired .pairing{display:flex}
+body.unpaired main,body.unpaired .dock,body.unpaired .island{display:none}
+.toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translate(-50%,-150%);background:#2a2b35;color:var(--ink);
+  padding:9px 14px;border-radius:12px;font-size:14px;z-index:40;transition:transform .25s;max-width:90%}
+.toast.on{transform:translate(-50%,0)}
+.lockbar{display:none;margin:0 14px 10px;padding:12px 14px;border-radius:16px;background:#2a1a1d;border:1px solid #6b2a31;align-items:center;gap:10px}
+.lockbar.on{display:flex}
+.lockbar span{flex:1;font-weight:600}
+.pc{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:18px 16px calc(18px + var(--safe-b));background:#17181f;
+  border-top:2px solid var(--listening);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #000a;transform:translateY(110%);transition:transform .25s}
+.pc.on{transform:none}
+.pc h2{margin:0 0 4px;font-size:13px;color:var(--listening);text-transform:uppercase;letter-spacing:.8px}
+.pc .now{font-size:20px;font-weight:700;margin:2px 0 12px}
+.pc .now.locked{color:#ff8a8f}
+.pc .note{color:var(--dim);font-size:14px;margin:0 0 12px}
+.pin{display:flex;gap:8px;margin-bottom:12px}
+.pin input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-size:22px;letter-spacing:6px;padding:12px 14px;text-align:center}
+.pin button,.pcrow button{padding:14px 16px;border-radius:14px;border:0;font-size:16px;font-weight:700}
+.unl{background:var(--acting);color:#fff}
+.pcrow{display:flex;gap:10px}
+.pcrow button{flex:1;background:#2a2b35;color:var(--ink)}
+.pcrow button.on{background:#2c4fb0;color:#fff}
+.pc .close{position:absolute;right:12px;top:10px;background:none;border:0;color:var(--dim);font-size:22px}
+.seech{display:none;align-self:flex-start;margin:8px 0 2px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:15px;font-weight:600}
+.seech.on{display:block}
+.wc{max-height:78vh;display:flex;flex-direction:column}
+.wc .now{font-size:17px;padding-right:26px}
+.wclist{overflow:auto;margin:0 -4px;padding:0 4px}
+.wci{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden;background:var(--card)}
+.wci .top{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.wci .top div{flex:1;min-width:0}
+.wci b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wci small{color:var(--dim);font-size:13px;display:block;overflow-wrap:anywhere}
+.wci button{border:0;border-radius:12px;padding:10px 12px;background:#2a2b35;color:var(--ink);font-weight:600;font-size:14px;flex:none}
+.wci button[disabled]{opacity:.5}
+.wcl{border-top:1px solid var(--line);padding:8px 12px;font:13px/1.5 ui-monospace,"Roboto Mono",Menlo,monospace;max-height:36vh;overflow:auto}
+.wcl p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wcl i{font-style:normal;color:var(--dim);margin-right:8px;font-size:12px}
+.wcl del{background:#ff453a2e;color:#ffa19b}
+.wcl ins{background:#30d1582b;color:#8ff0a8;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <span class="net" id="net"></span><span class="mark">Spor</span><span class="host" id="host"></span>
+  <button class="icon-btn" id="pcbtn">PC</button>
+  <button class="icon-btn on" id="eye" aria-pressed="true">Screen</button>
+</header>
+<div class="island pulse" id="island">
+  <span class="dot"></span>
+  <div class="st"><div class="label"><span id="label">Connecting</span> <span class="rec" id="rec">● REC</span></div><div class="line" id="line"></div></div>
+</div>
+<div class="lockbar" id="lockbar"><span>🔒 Your computer is locked</span><button class="pill" id="lockopen">Unlock</button></div>
+<div class="pairing"><div><p><b>Not paired yet.</b></p><p>On your computer run <b>spor phone</b> (or open Spor settings → Phone) and scan the QR code with this phone's camera.</p></div></div>
+<main id="main">
+  <div class="screen" id="screen"><img id="shot" alt="Your computer's screen"><span class="cap">Live screen · tap to enlarge</span></div>
+  <div class="log" id="log"><div class="empty" id="empty">Hold the blue button and say what you need, or type it below.</div></div>
+  <button class="seech" id="seech"></button>
+  <div class="heard" id="heard"></div>
+</main>
+<div class="dock">
+  <form class="row" id="form" autocomplete="off">
+    <div class="type"><input id="text" enterkeyhint="send" placeholder="Type a task…" aria-label="Task"><button class="send" id="send" disabled>Send</button></div>
+  </form>
+  <div class="actions">
+    <div class="side"><button class="pill" id="undo">Undo</button></div>
+    <button class="talk" id="talk" aria-label="Hold to talk">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="talkl">Hold</span></button>
+    <div class="side"><button class="pill" id="pause" hidden>Pause</button> <button class="pill stop" id="stop" hidden>Stop</button></div>
+  </div>
+</div>
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="qh">
+  <h2 id="qh">Spor asks</h2><p id="qtext"></p><div class="bar"><i id="qbar"></i></div>
+  <div class="choice"><button class="no" id="no">Don't</button><button class="yes" id="yes">Do it</button></div>
+</div>
+<div class="pc" id="pc" role="dialog" aria-modal="true" aria-labelledby="pch">
+  <button class="close" id="pcclose" aria-label="Close">×</button>
+  <h2 id="pch">Your computer</h2>
+  <div class="now" id="pcnow">…</div>
+  <p class="note" id="pcnote"></p>
+  <form class="pin" id="pinform" autocomplete="off">
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="PIN" aria-label="Unlock PIN">
+    <button class="unl" id="unl">Unlock</button>
+  </form>
+  <div class="pcrow"><button id="lockpc">Lock now</button><button id="awake" aria-pressed="false">Keep awake</button></div>
+</div>
+<div class="pc wc" id="wc" role="dialog" aria-modal="true" aria-labelledby="wch">
+  <button class="close" id="wcclose" aria-label="Close">×</button>
+  <h2 id="wch">What changed</h2>
+  <div class="now" id="wcsaid"></div>
+  <div class="wclist" id="wclist"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
+const LABEL = {listening:"Listening",thinking:"Thinking",acting:"Working",waiting:"Waiting for you",paused:"Paused",
+  blocked:"Blocked",idle:"Ready",guide:"Your turn",done:"Done",checking:"Checking"};
+const PULSE = new Set(["listening","thinking","acting","waiting","checking"]);
+let key = null;
+const m = location.hash.match(/k=([A-Za-z0-9_-]{20,})/);
+if (m) { key = m[1]; localStorage.setItem("spor-key", key); history.replaceState(null, "", location.pathname); }
+else key = localStorage.getItem("spor-key");
+if (!key) document.body.classList.add("unpaired");
+
+let toastT;
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove("on"),3200); }
+async function api(path, opts={}){
+  const r = await fetch(path, {...opts, headers:{...(opts.headers||{}), "X-Spor-Key": key}});
+  if (r.status === 401) { document.body.classList.add("unpaired"); localStorage.removeItem("spor-key"); key = null; throw new Error("not paired"); }
+  return r;
+}
+async function post(path, obj){ const r = await api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj||{})});
+  const j = await r.json().catch(()=>({})); if (!r.ok) throw new Error(j.error||("error "+r.status)); return j; }
+
+// ---- state ----
+let v = -1, S = {}, qShown = null, qTimer, qAt = 0;
+const FRESH = 600;      // ms: a tap that was on its way to the question before must not answer the one that has just opened
+function render(s){
+  S = s;
+  const st = s.state || "idle";
+  document.documentElement.style.setProperty("--accent", LABEL[st] ? `var(--${st==="done"||st==="checking"?"acting":st==="guide"?"listening":st})` : "var(--idle)");
+  $("island").classList.toggle("pulse", PULSE.has(st));
+  $("label").textContent = LABEL[st] || st;
+  $("line").textContent = cap(s.text) || (st==="idle" ? "Ready for a task." : "");
+  $("rec").classList.toggle("on", !!s.recording);
+  $("stop").hidden = !s.busy; $("undo").hidden = !!s.busy || !s.can_undo; $("pause").hidden = !s.busy;
+  $("seech").classList.toggle("on", !s.busy && s.changes > 0);
+  $("seech").textContent = `${s.changes} change${s.changes===1?"":"s"} in your files · See ${s.changes===1?"it":"them"}`;
+  $("pause").textContent = st==="paused" && /^Paused/.test(s.text||"") ? "Continue" : "Pause";
+  $("heard").textContent = st==="listening" && s.heard ? "“"+s.heard+"”" : "";
+  const log = $("log"); const items = s.log || [];
+  $("empty").style.display = items.length ? "none" : "";
+  log.querySelectorAll(".msg").forEach(e=>e.remove());
+  for (const it of items){ const d=document.createElement("div"); d.className="msg "+it.who; d.textContent=it.text; log.appendChild(d); }
+  if (items.length !== render.n){ render.n = items.length; $("main").scrollTo({top:1e6,behavior:"smooth"}); }
+  question(s.question);
+}
+function question(q){
+  if (q && (!qShown || qShown.id !== q.id)){
+    wcOpen(false);
+    qShown = q; qAt = Date.now(); $("sheet").classList.add("new"); setTimeout(()=>$("sheet").classList.remove("new"), FRESH); const [what, ...why] = q.text.split("\n"); $("qtext").textContent = "";
+    const b = document.createElement("strong"); b.textContent = cap(what); $("qtext").append(b, why.length ? "\n" + why.join("\n") : ""); $("sheet").classList.add("on"); $("shade").classList.add("on");
+    $("yes").textContent = q.yes || "Do it"; $("no").textContent = q.no || "Don't";
+    if (navigator.vibrate) navigator.vibrate([120,80,120]);
+    clearInterval(qTimer);
+    qTimer = setInterval(()=>{ const left=Math.max(0,q.until-Date.now()/1000); $("qbar").style.width=(100*left/q.seconds)+"%"; if(!left) clearInterval(qTimer); },200);
+  } else if (!q && qShown){ qShown=null; $("sheet").classList.remove("on"); $("shade").classList.remove("on"); clearInterval(qTimer); }
+}
+async function answer(ok){
+  if (!qShown || Date.now() - qAt < FRESH) return; const id = qShown.id;
+  question(null);
+  try { const j = await post("/api/answer",{id,ok}); if (!j.ok) toast("That question was already answered."); } catch(e){ toast(e.message); }
+}
+$("yes").onclick = ()=>answer(true); $("no").onclick = ()=>answer(false);
+
+async function loop(){
+  let wait = 500;
+  for(;;){
+    if (!key){ await new Promise(r=>setTimeout(r,1000)); continue; }
+    try {
+      const r = await api("/api/state?since="+v);
+      if (!r.ok) throw new Error("error "+r.status);
+      const s = await r.json(); v = s.v; render(s); $("net").classList.add("on"); wait = 500;
+    } catch(e){ v = -1; $("net").classList.remove("on"); $("label").textContent="Not connected"; $("line").textContent="Is Spor running on the computer, and this phone on the same Wi-Fi?";
+      document.documentElement.style.setProperty("--accent","var(--blocked)"); await new Promise(r=>setTimeout(r,wait)); wait=Math.min(wait*2,8000); }
+  }
+}
+
+// ---- screen ----
+let eye = localStorage.getItem("spor-eye") !== "off", shotUrl = null;
+function setEye(on){ eye=on; localStorage.setItem("spor-eye", on?"on":"off"); $("eye").classList.toggle("on",on); $("eye").setAttribute("aria-pressed",on); $("screen").classList.toggle("off",!on); }
+$("eye").onclick = ()=>setEye(!eye); setEye(eye);
+$("screen").onclick = ()=>$("screen").classList.toggle("big");
+async function shots(){
+  for(;;){
+    const period = !eye || document.hidden ? 1500 : (S.busy ? 700 : 2500);
+    if (eye && !document.hidden && key){
+      try { const w = Math.min(1400, Math.round(innerWidth*(devicePixelRatio||1)));
+        const r = await api("/api/screen?w="+w);
+        if (r.ok){ const b = await r.blob(); const u = URL.createObjectURL(b); $("shot").src = u; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = u; }
+        else if (r.status===404) $("screen").classList.add("off");
+      } catch(e){}
+    }
+    await new Promise(r=>setTimeout(r,period));
+  }
+}
+
+// ---- typing ----
+$("text").oninput = ()=>{ $("send").disabled = !$("text").value.trim(); };
+$("form").onsubmit = async ev=>{ ev.preventDefault(); const t=$("text").value.trim(); if(!t) return;
+  $("text").value=""; $("send").disabled=true; try { await post("/api/task",{text:t}); } catch(e){ toast(e.message); $("text").value=t; } };
+$("pause").onclick = async ()=>{ try{ await post("/api/pause"); }catch(e){ toast(e.message); } };
+$("stop").onclick = async ()=>{ try{ await post("/api/stop"); }catch(e){ toast(e.message); } };
+$("undo").onclick = async ()=>{ try{ await post("/api/undo"); }catch(e){ toast(e.message); } };
+
+// ---- what the last task changed. Names and lines come from files: only ever set as text, never as HTML ----
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+function wcOpen(on){ $("wc").classList.toggle("on", on); $("shade").classList.toggle("on", on || !!qShown); }
+$("wcclose").onclick = ()=>wcOpen(false);
+$("seech").onclick = async ()=>{
+  try {
+    const r = await api("/api/changes"); const d = await r.json(); if (!r.ok) throw new Error(d.error||("error "+r.status));
+    $("wcsaid").textContent = d.said; const list = $("wclist"); list.textContent = "";
+    for (const it of d.items){
+      const box = el("div","wci"), top = el("div","top"), what = el("div"), back = el("button","", "Put back");
+      what.append(el("b","",it.name), el("small","", it.what + (it.later ? " · changed again since" : "")));
+      back.disabled = it.later || it.lost; back.setAttribute("aria-label","Put back "+it.name);
+      back.onclick = async ()=>{ back.disabled = true; try { const j = await post("/api/changes/back",{path:it.path}); if (!j.ok) throw new Error(j.error); toast(j.said); if (j.done) back.textContent = "Put back ✓"; else back.disabled = false; }
+        catch(e){ toast(e.message); back.disabled = false; } };
+      top.append(what, back); box.append(top);
+      if (it.lines.length || it.note){
+        const lines = el("div","wcl");
+        if (it.note) lines.append(el("p","",it.note));
+        for (const l of it.lines){ const p = el("p"); if (l.at) p.append(el("i","",l.at));
+          for (const [t,mark] of l.parts) p.append(mark==="-" ? el("del","",t) : mark==="+" ? el("ins","",t) : document.createTextNode(t)); lines.append(p); }
+        if (it.more) lines.append(el("p","","and "+it.more+" more"));
+        box.append(lines);
+      }
+      list.append(box);
+    }
+    if (d.more) list.append(el("small","","and "+d.more+" more on the computer"));
+    wcOpen(true);
+  } catch(e){ toast(e.message); }
+};
+
+// ---- talking: hold to talk; a short tap starts, a second tap ends ----
+let rec = null, chunks = [], downAt = 0, tapMode = false, stream = null, meter = null, opening = false, called = false;      // called off before the microphone was open
+const canTalk = !!(navigator.mediaDevices && window.MediaRecorder);
+if (!canTalk){ $("talkl").textContent = "Keyboard"; }
+function kind(){ for (const t of ["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4","audio/webm"]) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; return ""; }
+async function begin(){
+  if (rec || opening) return;
+  opening = true; called = false;
+  try { stream = stream && stream.active ? stream : await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+  catch(e){ toast("The microphone is not allowed. Use your keyboard's microphone key instead."); return; }
+  finally { opening = false; }
+  if (called) return;
+  post("/api/talking").catch(()=>{});
+  chunks = []; const t = kind(); rec = new MediaRecorder(stream, t ? {mimeType:t} : undefined);
+  rec.ondataavailable = e=>{ if (e.data.size) chunks.push(e.data); };
+  rec.onstop = send; rec.start(250);
+  $("talk").classList.add("rec"); $("talkl").textContent = tapMode ? "Tap to send" : "Listening";
+  try { const ctx = new (window.AudioContext||window.webkitAudioContext)(); const a = ctx.createAnalyser(); a.fftSize=512;
+    ctx.createMediaStreamSource(stream).connect(a); const d=new Uint8Array(a.fftSize);
+    meter = setInterval(()=>{ a.getByteTimeDomainData(d); let p=0; for(const x of d) p=Math.max(p,Math.abs(x-128)); $("talk").style.setProperty("--ring",(4+p/3)+"px"); },60);
+    meter.ctx = ctx; } catch(e){}
+}
+function end(){
+  if (!rec) return; const r = rec; rec = null; tapMode = false;
+  if (meter){ clearInterval(meter); meter.ctx && meter.ctx.close(); meter=null; }
+  $("talk").classList.remove("rec"); $("talkl").textContent = "Sending";
+  r.stop();
+}
+async function send(){
+  const type = (chunks[0] && chunks[0].type) || "audio/webm"; const blob = new Blob(chunks, {type});
+  try { const r = await api("/api/voice",{method:"POST",headers:{"Content-Type":type},body:blob}); const j = await r.json();
+    if (!r.ok) throw new Error(j.error||"not understood"); if (!j.text) toast("I heard nothing. Try again a little closer."); }
+  catch(e){ toast(e.message==="too short" ? "Hold the button while you speak." : e.message); }
+  finally { $("talkl").textContent = canTalk ? "Hold" : "Keyboard"; }
+}
+const T = $("talk");
+T.addEventListener("pointerdown", e=>{ e.preventDefault(); if (!canTalk){ $("text").focus(); return; }
+  if (rec && tapMode){ end(); return; } if (opening){ called = true; return; } downAt = Date.now(); tapMode = false; begin(); });
+T.addEventListener("pointerup", e=>{ if (opening && !tapMode){ if (Date.now()-downAt < 350) tapMode = true; else called = true; return; } if (!rec || tapMode) return; if (Date.now()-downAt < 350){ tapMode = true; $("talkl").textContent="Tap to send"; } else end(); });
+T.addEventListener("pointercancel", ()=>{ if (opening) called = true; if (rec && !tapMode) end(); });
+T.addEventListener("contextmenu", e=>e.preventDefault());
+
+if (key) api("/api/hello").then(r=>r.json()).then(j=>{ $("host").textContent = j.name ? "· "+j.name : ""; if (!j.screen) $("screen").classList.add("off"); }).catch(()=>{});
+loop(); shots();
+
+// ---- the computer: locked? unlock with a PIN, lock, keep awake ----
+let L = {}, pcSeq = 0;      // an answer to a question asked before the last action is old news
+function pcRender(){
+  const lk = L.locked === true;
+  $("lockbar").classList.toggle("on", lk);
+  $("lockopen").textContent = "Unlock";
+  $("pcnow").textContent = L.locked === true ? "Locked" : L.locked === false ? "Unlocked" : "Unknown";
+  $("pcnow").classList.toggle("locked", lk);
+  $("pinform").style.display = lk && L.unlock ? "" : "none";
+  $("pcnote").textContent = !L.unlock ? (L.off || "Unlock from the phone is off. To switch it on, run this on the computer: spor phone --unlock-pin")
+    : lk ? "Enter the PIN you set on the computer." : "Spor can unlock it from here with your PIN.";
+  $("awake").classList.toggle("on", !!L.awake); $("awake").setAttribute("aria-pressed", !!L.awake);
+  $("awake").textContent = L.awake ? "Staying awake" : "Keep awake";
+}
+async function pcPoll(){
+  for(;;){
+    if (key){ const my = pcSeq; try { const r = await api("/api/lock"); if (r.ok){ const j = await r.json(); if (my === pcSeq){ L = j; pcRender(); } } } catch(e){} }
+    await new Promise(r=>setTimeout(r, $("pc").classList.contains("on") ? 1500 : 4000));
+  }
+}
+function pcOpen(on){ $("pc").classList.toggle("on", on); $("shade").classList.toggle("on", on); if (on && L.locked && L.unlock) setTimeout(()=>$("pin").focus(),250); }
+$("pcbtn").onclick = ()=>pcOpen(true); $("lockopen").onclick = ()=>pcOpen(true); $("pcclose").onclick = ()=>pcOpen(false);
+$("shade").addEventListener("click", ()=>{ if ($("pc").classList.contains("on")) pcOpen(false); if ($("wc").classList.contains("on")) wcOpen(false); });
+$("pinform").onsubmit = async ev=>{ ev.preventDefault(); const pin = $("pin").value; $("pin").value = "";
+  pcSeq++;
+  try { const j = await post("/api/unlock",{pin}); pcSeq++; if (j.ok){ toast(j.already ? "It was not locked." : "Unlocked."); L.locked = false; pcRender(); setTimeout(()=>pcOpen(false),700); }
+    else { toast(j.error || "Not unlocked."); const r = await api("/api/lock"); if (r.ok){ L = await r.json(); pcRender(); } } }
+  catch(e){ toast(e.message); } };
+$("lockpc").onclick = async ()=>{ pcSeq++; try { const j = await post("/api/lock"); pcSeq++; toast(j.ok ? "Locked." : (j.error||"Could not lock.")); if (j.ok){ L.locked = true; pcRender(); } } catch(e){ toast(e.message); } };
+$("awake").onclick = async ()=>{ pcSeq++; try { const j = await post("/api/awake",{on:!L.awake}); pcSeq++; L.awake = j.awake; pcRender();
+  toast(j.awake ? "The computer will stay awake while Spor runs." : "The computer may lock by itself again."); } catch(e){ toast(e.message); } };
+pcPoll();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-"""Listening accuracy on spoken commands: the "quick" and the "exact" speech model, and with --whisper also the ones OpenView
+"""Listening accuracy on spoken commands: the "quick" and the "exact" speech model, and with --whisper also the ones Spor
 used until 22 December 2026 (Whisper base.en and small.en; needs the package faster-whisper).
 
 Kokoro speaks 36 commands in 6 voices; half get background noise (about 10 dB below the voice).
@@ -19,45 +19,45 @@ import wave
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from tandem.voice import ROOT, transcribe  # noqa: E402
+from spor.voice import ROOT, transcribe  # noqa: E402
 
 LINES = [
-    "OpenView, open the text editor and write a shopping list with milk, eggs and bread.",
-    "OpenView, rename the April invoice to invoice April paid.",
-    "Hey OpenView, move all the pictures from my downloads folder to the pictures folder.",
-    "OpenView, book the small meeting room for Thursday at three.",
-    "OpenView, send the report to Priya and copy Marcus.",
-    "OpenView, find the cheapest flight to Lisbon next Friday.",
+    "Hey Spor, open the text editor and write a shopping list with milk, eggs and bread.",
+    "Hey Spor, rename the April invoice to invoice April paid.",
+    "Hey Spor, move all the pictures from my downloads folder to the pictures folder.",
+    "Hey Spor, book the small meeting room for Thursday at three.",
+    "Hey Spor, send the report to Priya and copy Marcus.",
+    "Hey Spor, find the cheapest flight to Lisbon next Friday.",
     "Stop.",
-    "OpenView, undo that.",
+    "Hey Spor, undo that.",
     "No, the other one.",
-    "OpenView, write goodbye instead of hello.",
-    "OpenView, open Chrome and scroll my Twitter feed.",
-    "OpenView, delete the file old report dot txt in my documents.",
-    "OpenView, set the font size to fourteen and make the title bold.",
-    "OpenView, unsubscribe me from the newsletter but keep my account.",
+    "Hey Spor, write goodbye instead of hello.",
+    "Hey Spor, open Chrome and scroll my Twitter feed.",
+    "Hey Spor, delete the file old report dot txt in my documents.",
+    "Hey Spor, set the font size to fourteen and make the title bold.",
+    "Hey Spor, unsubscribe me from the newsletter but keep my account.",
     "Yes, do it.",
-    "OpenView, put the receipts from March into a folder called taxes.",
-    "OpenView, reply to Fatima that I will be ten minutes late.",
-    "OpenView, turn on dark mode in the settings.",
-    "OpenView, add a column called total and sum the prices.",
-    "OpenView, close all the windows except the browser.",
+    "Hey Spor, put the receipts from March into a folder called taxes.",
+    "Hey Spor, reply to Fatima that I will be ten minutes late.",
+    "Hey Spor, turn on dark mode in the settings.",
+    "Hey Spor, add a column called total and sum the prices.",
+    "Hey Spor, close all the windows except the browser.",
     "Continue.",
-    "OpenView, download the PDF and save it on the desktop.",
-    "OpenView, what is the weather in Karachi tomorrow?",
-    "OpenView, fill in the form with my name and leave the phone number empty.",
-    "OpenView, play the next video.",
-    "OpenView, copy the address from the email into the notes.",
-    "OpenView, change the screen brightness to fifty percent.",
-    "OpenView, zip the project folder and name it backup.",
-    "OpenView, order two more tins of the green paint.",
-    "OpenView, cancel that.",
-    "OpenView, search for wireless headphones under fifty dollars.",
-    "OpenView, make a new slide with the title quarterly results.",
-    "OpenView, mute the notifications for one hour.",
-    "OpenView, open the second link on the page.",
-    "OpenView, translate this paragraph into French.",
-    "OpenView, empty the downloads folder but keep the installers.",
+    "Hey Spor, download the PDF and save it on the desktop.",
+    "Hey Spor, what is the weather in Karachi tomorrow?",
+    "Hey Spor, fill in the form with my name and leave the phone number empty.",
+    "Hey Spor, play the next video.",
+    "Hey Spor, copy the address from the email into the notes.",
+    "Hey Spor, change the screen brightness to fifty percent.",
+    "Hey Spor, zip the project folder and name it backup.",
+    "Hey Spor, order two more tins of the green paint.",
+    "Hey Spor, cancel that.",
+    "Hey Spor, search for wireless headphones under fifty dollars.",
+    "Hey Spor, make a new slide with the title quarterly results.",
+    "Hey Spor, mute the notifications for one hour.",
+    "Hey Spor, open the second link on the page.",
+    "Hey Spor, translate this paragraph into French.",
+    "Hey Spor, empty the downloads folder but keep the installers.",
 ]
 VOICES = ["af_heart", "am_michael", "bf_emma", "am_adam", "af_bella", "bm_george"]
 
@@ -67,7 +67,7 @@ NUMS = {"three": "3", "ten": "10", "fourteen": "14", "fifty": "50", "two": "2", 
 
 def words(t: str) -> list[str]:
     """Lower case, no punctuation; "fifty percent" and "50%" count as the same."""
-    t = t.lower().replace("open view", "openview").replace("open-view", "openview")
+    t = re.sub(r"\bspore\b", "spor", t.lower())
     t = re.sub(r"\$(\d+)", r"\1 dollars", t).replace("%", " percent")
     t = " ".join(NUMS.get(w, w) for w in t.split())
     return re.sub(r"[^a-z0-9' ]+", " ", t).split()
@@ -107,13 +107,13 @@ def rescore(path: str):
 
 
 class Whisper:
-    """As OpenView used it, without the hint that made it write the name."""
+    """As Spor used it, without the hint that made it write the name."""
     def __init__(self, name):
         from faster_whisper import WhisperModel
         self.m = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=4)
 
     def hear(self, x):
-        from tandem.speech import Heard
+        from spor.speech import Heard
         return Heard(" ".join(s.text.strip() for s in self.m.transcribe(x, language="en", beam_size=1, condition_on_previous_text=False)[0]))
 
 
@@ -139,7 +139,7 @@ def main():
             x = x + rng.normal(0, 1, len(x)).astype(np.float32) * float(np.sqrt(np.mean(x ** 2))) * 0.32   # about 10 dB below the voice
         clips.append((line, noisy, np.concatenate([np.zeros(4000, np.float32), x, np.zeros(4000, np.float32)])))
     node.terminate()
-    from tandem.speech import shared
+    from spor.speech import shared
     res = {}
     for name in names:
         m = Whisper(name) if name.endswith(".en") else shared(name)

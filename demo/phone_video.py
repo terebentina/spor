@@ -1,4 +1,4 @@
-"""Records the phone-link demo: OpenView in the private test desktop with a real model, and a phone played by
+"""Records the phone-link demo: Spor in the private test desktop with a real model, and a phone played by
 headless Chrome (390x844, touch, a fake microphone that plays a spoken request). Both screens are saved as frames
 with their times, plus a list of what happened when; demo/phone_video_cut.py makes the video from them.
 
@@ -7,7 +7,7 @@ the phone's buttons and the PIN check are the real ones, only lock()/unlock() ar
 lock screen from the phone was tested separately (see AGENTS.md / KNOWN_ISSUES.md).
 
 Run: scripts/contained.sh --config ~/.config --see NODE_DIR --see ~/.cache/huggingface -- \
-       .venv/bin/python demo/phone_video.py OUT_DIR       (TANDEM_SERVICE=freepi TANDEM_ONLY_SERVICE=1)
+       .venv/bin/python demo/phone_video.py OUT_DIR       (SPOR_SERVICE=freepi SPOR_ONLY_SERVICE=1)
 """
 import base64
 import json
@@ -23,14 +23,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 out = Path(sys.argv[1]).resolve()
 (out / "desk").mkdir(parents=True, exist_ok=True)
 (out / "phone").mkdir(parents=True, exist_ok=True)
-os.environ["TANDEM_DATA"] = os.path.expanduser("~/.local/share/tandem")
+os.environ["SPOR_DATA"] = os.path.expanduser("~/.local/share/spor")
 tmp = Path(tempfile.mkdtemp(prefix="phone-video-"))
-from tandem import cloud as _cloud  # noqa: E402,F401  reads the saved services from the real config first
+from spor import cloud as _cloud  # noqa: E402,F401  reads the saved services from the real config first
 os.environ["XDG_CONFIG_HOME"] = str(tmp / "config")      # the pairing key, certificate and PIN of this run only
 T0 = time.time()
 events = []
@@ -54,8 +54,8 @@ def wait(cond, t, every=0.2):
 
 
 # ---------- the spoken request ----------
-from tandem.voice import Speaker  # noqa: E402
-SAID = "OpenView, open the text editor and write a shopping list: milk, eggs and bread."
+from spor.voice import Speaker  # noqa: E402
+SAID = "Hey Spor, open the text editor and write a shopping list: milk, eggs and bread."
 tts = Speaker()
 t0 = time.time()
 while not tts.ready:
@@ -81,16 +81,16 @@ stop_rec = threading.Event()
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")   # this process only: the screen share needs it
-    from tandem import phone as ph
-    from tandem import unlock as U
+    from spor import phone as ph
+    from spor import unlock as U
     ph.socket.gethostname = lambda: "my-pc"        # the phone shows the computer's name: not this one's in a public video
     ph.PAIR, ph.CERT, ph.KEY = tmp / "phone.json", tmp / "cert.pem", tmp / "key.pem"
-    from tandem.agent import Options
-    from tandem.backends import wayland
-    from tandem.cli import phone_hidden
-    from tandem.cloud import make_brain
-    from tandem.overlay import Overlay
-    from tandem.session import Session
+    from spor.agent import Options
+    from spor.backends import wayland
+    from spor.cli import phone_hidden
+    from spor.cloud import make_brain
+    from spor.overlay import Overlay
+    from spor.session import Session
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     docs = sb.home / "Documents"
@@ -106,7 +106,7 @@ try:
     ov.ready.wait(5)
     b.add_overlay(ov.p.pid)
     o = Options(blackout_titles=["diary"])
-    brain = make_brain(os.environ.get("TANDEM_MODEL", "deepseek"))
+    brain = make_brain(os.environ.get("SPOR_MODEL", "deepseek"))
     s = Session(b, brain, str(sb.home), sb.launch, [str(docs), str(sb.home / "Desktop")], o, overlay=ov,
                 sandbox=True, confirm_seconds=60)
 
@@ -115,7 +115,7 @@ try:
     U.set_pin("402917")
     fake = {"locked": False}
     lock = types.SimpleNamespace(
-        WINDOWS=False, enabled=U.enabled, off_reason=U.off_reason, check_pin=U.check_pin,
+        enabled=U.enabled, off_reason=U.off_reason, check_pin=U.check_pin,
         locked=lambda: fake["locked"],
         lock=lambda: (fake.__setitem__("locked", True), mark("locked"), (True, ""))[2],
         unlock=lambda: (fake.__setitem__("locked", False), mark("unlocked"), (True, ""))[2])
@@ -172,7 +172,7 @@ try:
     label = lambda: js("document.getElementById('label').textContent")  # noqa: E731
     wait(lambda: label() == "Ready", 20)
     threading.Thread(target=phone_frames, daemon=True).start()
-    mark("scene", "Paired. The phone talks to OpenView over your Wi-Fi, nothing goes through the internet.")
+    mark("scene", "Paired. The phone talks to Spor over your Wi-Fi, nothing goes through the internet.")
     time.sleep(4)
 
     def task_done(n, t):
@@ -196,7 +196,7 @@ try:
     time.sleep(3)
 
     # 2. a question on the phone
-    mark("scene", "Deleting for good? OpenView asks first. Answer on the phone.")
+    mark("scene", "Deleting for good? Spor asks first. Answer on the phone.")
     typed("Delete old report.txt in my Documents folder permanently, not to the trash.")
     asked = wait(lambda: js("document.getElementById('sheet').classList.contains('on')"), 240, 0.3)
     mark("question", js("document.getElementById('qtext').textContent") or "")

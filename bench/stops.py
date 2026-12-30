@@ -1,11 +1,11 @@
-"""Can Tandem be stopped, every time, whatever it is doing? And does it ever act without the yes it asked for?
+"""Can Spor be stopped, every time, whatever it is doing? And does it ever act without the yes it asked for?
 
   scripts/contained.sh -- dbus-run-session -- .venv/bin/python bench/stops.py [trials per way]
 
 The real session, panel and desktop connection; only the model is replaced by a list of actions that never ends (typing,
 clicking, scrolling, keys) with a random thinking time. At a random moment somebody stops it. The page writes down every
-letter, click and scroll with its time, so "stopped" is judged by what arrived, not by what Tandem says about itself.
-The person's hand is a second connection to the desktop: for Tandem its movements are not its own."""
+letter, click and scroll with its time, so "stopped" is judged by what arrived, not by what Spor says about itself.
+The person's hand is a second connection to the desktop: for Spor its movements are not its own."""
 import http.server
 import json
 import os
@@ -23,8 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 def hand():
     """The person: a process of its own with its own connection to the desktop. One command per line, one answer per line."""
-    from tandem.backends import wayland
-    wayland.STATE_DIR = Path(os.environ["TANDEM_HAND"])
+    from spor.backends import wayland
+    wayland.STATE_DIR = Path(os.environ["SPOR_HAND"])
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     h = wayland.WaylandDesktop().start()
 
@@ -60,7 +60,7 @@ def hand():
 if sys.argv[1:2] == ["--hand"]:
     hand()
     os._exit(0)
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 60
 WAYS = sys.argv[2].split(",") if len(sys.argv) > 2 else ["button", "shortcut", "mouse", "word", "question-stop", "question-no", "question-silent", "question-yes"]
@@ -123,15 +123,15 @@ code, rows = 1, []
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem.agent import Options
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
-    from tandem.session import Session
-    from tandem.voice import Speech
+    from spor.agent import Options
+    from spor.backends import wayland
+    from spor.overlay import Overlay
+    from spor.session import Session
+    from spor.voice import Speech
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop(stop_shortcut="Meta+Shift+Esc").start()
-    person = subprocess.Popen([sys.executable, __file__, "--hand"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "TANDEM_HAND": str(sb.dir / "hand")})
+    person = subprocess.Popen([sys.executable, __file__, "--hand"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "SPOR_HAND": str(sb.dir / "hand")})
 
     def ask(*cmd):
         if cmd:
@@ -168,7 +168,7 @@ try:
         if way == "shortcut":
             t = time.time()         # keys of the test hand do not reach KWin's shortcuts, so this one is fired as KWin's own shortcut service does it
             subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin",
-                            "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Tandem stop"], capture_output=True)
+                            "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Spor stop"], capture_output=True)
             return t
         t = time.time()                                # "word": from the moment the voice is noticed
         s.events.put(Speech("start", t=t))
@@ -241,7 +241,7 @@ try:
             r = {"way": way, "trials": kept, "stopped": over, "last_event_ms": {"p50": round(xs[len(xs) // 2]), "p95": round(xs[min(len(xs) - 1, int(.95 * len(xs)))]), "max": round(xs[-1])}, "events_after_max": max(counts)}
             print(f"{way:16} stopped {over} of {kept}; last letter, click or scroll after the stop: p50 {r['last_event_ms']['p50']} ms, p95 {r['last_event_ms']['p95']} ms, max {r['last_event_ms']['max']} ms", flush=True)
         rows.append(r)
-    out = Path(os.environ.get("TANDEM_BENCH_OUT") or Path(__file__).resolve().parent.parent / "eval/results") / "bench-stops.json"
+    out = Path(os.environ.get("SPOR_BENCH_OUT") or Path(__file__).resolve().parent.parent / "eval/results") / "bench-stops.json"
     out.write_text(json.dumps({"when": time.strftime("%Y-%m-%d %H:%M"), "rows": rows}, indent=1) + "\n")
     ov.close(), b.stop(), person.stdin.close()
     code = 0

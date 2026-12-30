@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 sb = Sandbox("wl", 71, kind="wayland").start(fresh=True)
@@ -21,9 +21,9 @@ def check(name, cond, extra=""):
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem import vision
-    from tandem.backends import wayland
-    from tandem.overlay import Overlay
+    from spor import vision
+    from spor.backends import wayland
+    from spor.overlay import Overlay
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
 
@@ -183,7 +183,7 @@ try:
     press("close")
     time.sleep(0.6)
     check("its close button still works after coming back", hit == ["close"], str(hit))
-    # X pressed while OpenView is still starting, before anything listens to the panel
+    # X pressed while Spor is still starting, before anything listens to the panel
     ov_early = Overlay()
     b.own_pids.add(ov_early.p.pid)
     ov_early.ready.wait(5)
@@ -210,9 +210,9 @@ try:
     # so the shortcut is fired the way KWin's own shortcut service does it
     import subprocess
     subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin",
-                    "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "OpenView stop"], capture_output=True)
+                    "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Spor stop"], capture_output=True)
     time.sleep(0.5)
-    check("stop shortcut is registered and reaches OpenView", "key" in hit, str(hit))
+    check("stop shortcut is registered and reaches Spor", "key" in hit, str(hit))
     # takeover
     time.sleep(0.6)
     t0 = time.time()

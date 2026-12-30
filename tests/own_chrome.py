@@ -1,4 +1,4 @@
-"""OpenView in the user's own Chrome: the question, the open tab, a new tab, another profile, and a browser it cannot read.
+"""Spor in the user's own Chrome: the question, the open tab, a new tab, another profile, and a browser it cannot read.
 Run behind the wall: scripts/contained.sh -- dbus-run-session -- .venv/bin/python tests/own_chrome.py [shots_dir]"""
 import http.server
 import json
@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 if shots:
@@ -61,14 +61,14 @@ try:
     os.environ.update({k: plain[k] for k in ("HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE") if k in plain})
     os.environ["HOME"] = str(sb.home)
     os.environ.update(sb.a11y_env())
-    os.environ["TANDEM_EYES"] = "off"   # this test is about a browser that cannot be read at all; tests/sight.py reads it from its picture
+    os.environ["SPOR_EYES"] = "off"   # this test is about a browser that cannot be read at all; tests/sight.py reads it from its picture
     subprocess.run(["gdbus", "call", "--session", "--dest", "org.a11y.Bus", "--object-path", "/org/a11y/bus", "--method",
                     "org.freedesktop.DBus.Properties.Set", "org.a11y.Status", "IsEnabled", "<false>"], env=os.environ, capture_output=True)
-    from tandem import vision
-    from tandem.agent import Agent, Options
-    from tandem.backends import wayland
-    from tandem.launcher import DATA, DesktopLauncher
-    from tandem.own_browser import profiles
+    from spor import vision
+    from spor.agent import Agent, Options
+    from spor.backends import wayland
+    from spor.launcher import DATA, DesktopLauncher
+    from spor.own_browser import profiles
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     assert str(DATA).startswith(str(sb.home)), DATA
@@ -91,7 +91,7 @@ try:
         return False
 
     def titles(): return [w["title"] for w in b.windows()]
-    def tandem_chromes():
+    def spor_chromes():
         found = []
         for p in filter(str.isdigit, os.listdir("/proc")):
             try:
@@ -121,7 +121,7 @@ try:
     r, brain, asked, said = task("open google chrome tab and go to my page", {"action": "open_app", "app": "chrome", "text": URL + "/one"}, launch=launch, hide=pids)
     check("it asks once whether it may use the user's Chrome", asked == [("own-browser", "your own Chrome")], asked)
     check("the page opens in the user's Chrome, in the window that was on top", "Page one" in b.active_window()["title"] and b.active_window()["id"] == front, said)
-    check("no second Chrome was started", not tandem_chromes())
+    check("no second Chrome was started", not spor_chromes())
     check("the user's other Chrome window stays hidden from the model", not any("bank" in s for s in brain.seen) and "Page one" in brain.seen[-1])
     check("a web task sends no file names", brain.files == [] and not any("ALL FILES" in s for s in brain.seen))
     check("it knows that it cannot read this Chrome", launch.blind and "cannot be read" in said[0] and "cannot be read" in brain.seen[-1])
@@ -154,7 +154,7 @@ try:
 
     r, brain, asked, said = task("open chrome and go to my page", {"action": "open_app", "app": "chrome", "text": URL + "/four"},
                                  launch=DesktopLauncher(None, log=sb.dir / "apps.log"), yes=False, hide=pids)
-    check("after a no it opens a separate, empty Chrome", len(asked) == 1 and tandem_chromes() and "Page four" in b.active_window()["title"], said)
+    check("after a no it opens a separate, empty Chrome", len(asked) == 1 and spor_chromes() and "Page four" in b.active_window()["title"], said)
     check("and nothing of the user's Chrome was shown to the model", not any(x in s for s in brain.seen for x in ("bank", "mine", "Page two", "Page three")))
     if shots:
         vision.save_png(b.frame()[0], shots / "separate.png")
@@ -166,13 +166,13 @@ try:
     b.key("Return")
     wait(lambda: "Page keep" in b.active_window()["title"])
     time.sleep(3)
-    user.terminate()   # the user quits Chrome, as OpenView asked
+    user.terminate()   # the user quits Chrome, as Spor asked
     user.wait(15)
     time.sleep(1.5)
     n = len(got)
     launch.restore = True
     r, brain, asked, said = task("open my chrome", {"action": "open_app", "app": "chrome"}, launch=launch, hide=pids)
-    check("a Chrome that OpenView starts can be read", not launch.blind and brain.seen[-1].count("[") > 8 and "cannot be read" not in brain.seen[-1], said)
+    check("a Chrome that Spor starts can be read", not launch.blind and brain.seen[-1].count("[") > 8 and "cannot be read" not in brain.seen[-1], said)
     check("it starts with the profile used last, not with the list of profiles", "Google Chrome" not in titles() and not any("Person 1" in s for s in brain.seen), titles())
     check("its tabs came back", "/keep" in got[n:] or "Page keep" in brain.seen[-1] or any("Page keep" in t for t in titles()), (got[n:], titles()))
     came = [x for x in ("Page bank", "Page keep") if any(x in t for t in titles())]
@@ -212,7 +212,7 @@ try:
     said = [s.get("outcome") for s in r["steps_detail"] if s.get("outcome")]
     city = next((e for e in b.snapshot() if e.name == "City" and e.role == "entry" and "town" in e.win), None)
     check("a Chrome the user started can be read without a restart", "Save town" in brain.seen[0] and "cannot be read" not in brain.seen[0], f"{time.time() - t0:.1f}s for the whole task, {said}")
-    check("and OpenView types into its page", city is not None and city.value == "Lahore", said)
+    check("and Spor types into its page", city is not None and city.value == "Lahore", said)
     check("the user's other window stays hidden", not any("bank2" in s for s in brain.seen))
     b.stop()
 except Exception:  # noqa: BLE001

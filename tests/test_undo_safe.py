@@ -15,11 +15,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fakes import TMP  # noqa: E402  (first: it points trash and data at a temporary folder)
-from tandem import files as fileops, osp, pages, rewind, whatchanged as W  # noqa: E402
-from tandem.rewind import Gone, Rewind, first_copy, prune  # noqa: E402
+from spor import files as fileops, rewind, whatchanged as W  # noqa: E402
+from spor.rewind import Gone, Rewind, first_copy, prune  # noqa: E402
 
 LONG_AGO = time.time() - 3600
-LINUX = unittest.skipIf(osp.WINDOWS, "not on Windows")
 
 
 class Base(unittest.TestCase):
@@ -140,7 +139,6 @@ class NoCopyNoUndoTest(Base):
         self.assertTrue(seen[0][0].startswith(".t-") and not seen[0][1])
         self.assertEqual(os.listdir(self.store), [])
 
-    @LINUX
     def test_what_lies_in_a_folder_nobody_may_write_in_goes_too(self):
         p = self.put("Archive/scan.pdf")
         p.parent.chmod(0o555)
@@ -201,7 +199,6 @@ class LeftOutTest(Base):
         self.assertEqual([c["path"] for c in rw.changes(0)], ["notes.txt"])
         self.assertEqual((rw.saved(str(self.film)), rw.saved(str(self.docs / "notes.txt")), rw.saved(str(self.docs / "nothing here")), rw.saved("/elsewhere")), (False, True, True, True))
 
-    @LINUX
     def test_a_folder_that_cannot_be_looked_into(self):
         if os.geteuid() == 0:
             self.skipTest("root sees everything")
@@ -217,12 +214,12 @@ class LeftOutTest(Base):
         self.assertTrue((shut / "in.txt").exists())
 
     def test_a_path_too_long_for_the_store(self):
-        """Windows: one folder deep in node_modules, and no task had a restore point any more."""
+        """One folder deep in node_modules, and no task had a restore point any more."""
         self.put("deep/er/x.txt")
         real = Path.mkdir
 
         def mkdir(p, *a, **k):
-            if p.name == "er" and osp.slashes(str(self.store)) in osp.slashes(str(p)):
+            if p.name == "er" and str(self.store) in str(p):
                 raise OSError(206, "the name is too long")
             return real(p, *a, **k)
         with mock.patch.object(Path, "mkdir", mkdir):
@@ -274,7 +271,6 @@ class SharedCopyTest(Base):
 class OddThingsTest(Base):
     """One thing that cannot be put back must not keep the others from it, nor end the program."""
 
-    @LINUX
     def test_a_name_that_is_not_utf8(self):
         """An old zip file from Windows holds them."""
         self.put("gone.txt", "mine")
@@ -348,7 +344,7 @@ class OddThingsTest(Base):
         self.assertIn("could not put back plan (something else is in its place)", done)
 
     def test_a_folder_renamed_in_capitals_only(self):
-        """On Windows "Taxes" and "taxes" are one folder: what lay in it went to the trash with the new name."""
+        """On some drives "Taxes" and "taxes" are one folder: what lay in it went to the trash with the new name."""
         self.put("Taxes/inner.txt", "in")
         self.put("IMG_1.JPG", "photo")
         if not (self.docs / "taxes").exists():
@@ -363,7 +359,6 @@ class OddThingsTest(Base):
         self.assertEqual((self.here(), (self.docs / "Taxes/inner.txt").read_text()), (["IMG_1.JPG", "Taxes/", "Taxes/inner.txt"], "in"))
         self.assertTrue(any(x.startswith("new") for x in self.trashed()))
 
-    @LINUX
     def test_folders_nobody_may_write_in(self):
         if os.geteuid() == 0:
             self.skipTest("root may write everywhere")
@@ -555,10 +550,9 @@ class ShownTest(Base):
                                ("half.ods", b"half", b"half of it"), ("empty.xlsx", b"x", b"")):
             d = self.one(name, old, new)
             self.assertTrue(d.note or d.lines, name)
-        if not osp.WINDOWS:
-            rw = self.task(lambda: (self.docs / "latest").symlink_to("nowhere.txt"), "links")
-            self.assertEqual(W.difference(W.gather(rw)[0]).note, "A link to nowhere.txt.")
-            self.assertEqual(W.as_json(W.gather(rw))["items"][0]["note"], "A link to nowhere.txt.")
+        rw = self.task(lambda: (self.docs / "latest").symlink_to("nowhere.txt"), "links")
+        self.assertEqual(W.difference(W.gather(rw)[0]).note, "A link to nowhere.txt.")
+        self.assertEqual(W.as_json(W.gather(rw))["items"][0]["note"], "A link to nowhere.txt.")
 
     def test_one_new_paragraph_is_one_change(self):
         """The paragraphs are numbered for the model; with the numbers every one below the new one had changed."""
@@ -597,9 +591,9 @@ class AskedTest(unittest.TestCase):
     """The session's side: "undo that" says what is so, and nothing it meets ends the program."""
 
     def session(self):
-        from test_offline import FakeBackend, FakeBrain
-        from tandem.agent import Options
-        from tandem.session import Session
+        from tests.fakes import FakeBackend, FakeBrain
+        from spor.agent import Options
+        from spor.session import Session
         home = Path(tempfile.mkdtemp(dir=TMP)).resolve()
         (home / "Documents").mkdir()
         s = Session(FakeBackend(), FakeBrain([]), str(home), lambda *a: None, [str(home / "Documents")], Options(speed="fast", done_check=False), log=lambda *a: None)
@@ -644,7 +638,7 @@ class AskedTest(unittest.TestCase):
         self.assertTrue(s.about_changes("put a.txt back"))
 
     def test_an_error_does_not_end_the_program(self):
-        from tandem.voice import Speech
+        from spor.voice import Speech
         s, docs, said = self.session()
         with mock.patch.object(s, "undo", side_effect=FileExistsError(17, "File exists")):
             s.events.put(Speech("undo", t=time.time()))
@@ -673,16 +667,6 @@ class AskedTest(unittest.TestCase):
         self.assertEqual(s.put_back_one(str(docs / "a.txt")), (False, "I left a.txt as it is, because it was changed after the task."))
         s.running = lambda: True
         self.assertEqual(s.put_back_one(str(docs / "a.txt")), (False, "Stop the task first, then put it back."))
-
-
-class LinksThatActTest(unittest.TestCase):
-    def test_by_their_address(self):
-        for url in ("https://a.com/unsubscribe.php?u=1", "https://a.com/logout.php", "https://a.com/delete.php?id=3", "https://a.com/cart.php?action=add", "https://a.com/posts/3/delete",
-                    "https://a.com/?add-to-cart=12", "https://a.com/cart?remove_item=9", "https://a.com/x.asp?op=order&id=1", "https://a.com/index.php?do=logout"):
-            self.assertTrue(pages.why_not("See more", url), url)
-        for url in ("https://a.com/wiki/Main?action=edit", "https://a.com/search?address=Main+Street", "https://a.com/remove-stains-from-silk", "https://a.com/news.php?id=4", "https://a.com/orders?mode=list",
-                    "https://a.com/addons", "https://a.com/?additional=1"):
-            self.assertEqual(pages.why_not("See more", url), "", url)
 
 
 if __name__ == "__main__":

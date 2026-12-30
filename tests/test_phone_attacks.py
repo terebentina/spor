@@ -9,8 +9,8 @@ from unittest import mock
 
 from tests.fakes import TMP      # noqa: F401  first: temporary data folders
 
-from tandem import app, launcher, phone
-from tandem.overlay import Overlay
+from spor import app, launcher, phone
+from spor.overlay import Overlay
 
 
 def pair():
@@ -89,11 +89,10 @@ class SettingsTest(unittest.TestCase):
 
 
 class NamesTest(unittest.TestCase):
-    @unittest.skipIf(launcher.osp.WINDOWS, "systemd only")
     def test_a_dollar_in_a_file_name(self):
         with mock.patch("shutil.which", return_value="/usr/bin/systemd-run"), mock.patch("os.path.exists", return_value=True), \
                 mock.patch.dict("os.environ", {"XDG_RUNTIME_DIR": "/run/user/1"}):
-            launcher.os.environ.pop("TANDEM_NO_SCOPE", None)
+            launcher.os.environ.pop("SPOR_NO_SCOPE", None)
             self.assertEqual(launcher.own_scope(["editor", "costs $5.txt"])[-1], "costs $$5.txt")
 
 

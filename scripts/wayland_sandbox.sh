@@ -24,12 +24,13 @@ export WAYLAND_DISPLAY=tw-$N
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP XDG_SESSION_TYPE KDE_FULL_SESSION KDE_SESSION_VERSION HOME XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME 2>/dev/null
 for id in remote-desktop screencast; do
   gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore --object-path /org/freedesktop/impl/portal/PermissionStore \
-    --method org.freedesktop.impl.portal.PermissionStore.SetPermission kde-authorized true $id org.tandem.Tandem "['yes']" >/dev/null
+    --method org.freedesktop.impl.portal.PermissionStore.SetPermission kde-authorized true $id org.spor.Spor "['yes']" >/dev/null
 done
-/usr/lib/at-spi-bus-launcher --launch-immediately >"$B/atspi.log" 2>&1 &
+ATSPI=/usr/lib; [ -x /usr/libexec/at-spi-bus-launcher ] && ATSPI=/usr/libexec      # Fedora
+$ATSPI/at-spi-bus-launcher --launch-immediately >"$B/atspi.log" 2>&1 &
 for i in $(seq 1 50); do gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.a11y.Bus.GetAddress >/dev/null 2>&1 && break; sleep 0.1; done
 gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled "<true>" >/dev/null
-/usr/lib/at-spi2-registryd >"$B/reg.log" 2>&1 &
+$ATSPI/at-spi2-registryd >"$B/reg.log" 2>&1 &
 sleep 0.5
 { echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"; echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"; echo "WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; echo "HOME=$HOME";
   echo "A11Y=$(gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.a11y.Bus.GetAddress)"; } > "$B/env"

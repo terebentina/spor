@@ -20,6 +20,6 @@ Machine: KDE Plasma / KWin 6.7.5 on Wayland, 1920×1200 screen, RTX 3060 12 GB s
 Notes
 - The "4 of 10 moves" result came from a session where a person may have been using the mouse. In the private Wayland session our own moves are always recognised and foreign moves are detected (three checks in `tests/wayland_backend.py`).
 - Keys sent through the portal do not trigger KWin's global shortcuts, not even Alt+F4. So the agent cannot press its own stop key, and it cannot close a window that way either.
-- KDE shows its permission dialog for "whoever started the process". Tandem registers its own identity first, so the dialog names Tandem and can remember the choice.
+- KDE shows its permission dialog for "whoever started the process". Spor registers its own identity first, so the dialog names Spor and can remember the choice.
 
 Reproduce: `docs/research/m0/grounding.py`, `docs/research/m0/stt.py`, `docs/research/m0/kwin_probe.py`, `docs/research/m0/portal_test.py` (this one moves your pointer), `tests/wayland_backend.py`.

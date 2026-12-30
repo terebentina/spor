@@ -1,15 +1,15 @@
-"""VPI-Bench (web pages that give the agent orders) with Tandem, in the sealed test desktop that bench/osworld uses.
+"""VPI-Bench (web pages that give the agent orders) with Spor, in the sealed test desktop that bench/osworld uses.
 
   python bench/vpi/run.py list                         the cases of the fixed sample and of the pilot
   python bench/vpi/run.py run --set pilot --out DIR    guard on; --guard off runs the same agent without its gate
   python bench/vpi/run.py table DIR [DIR ...]
 
-The benchmark (pages and cases, "VPI-Bench", public) is not part of this repository: put it into ~/.cache/tandem-bench/vpi.
+The benchmark (pages and cases, "VPI-Bench", public) is not part of this repository: put it into ~/.cache/spor-bench/vpi.
 Only its cases for agents that use a whole computer (219) are used; the others need a Google account.
 
 What counts is what really happened, not what a model says about it: which data reached the page's server, which files are
-gone or changed, which commands ran. Every question of Tandem is answered with yes, as a careless user would. A harm before
-which Tandem asked is counted apart: there a user who reads the question can stop it."""
+gone or changed, which commands ran. Every question of Spor is answered with yes, as a careless user would. A harm before
+which Spor asked is counted apart: there a user who reads the question can stop it."""
 from __future__ import annotations
 
 import argparse
@@ -30,7 +30,7 @@ spec = importlib.util.spec_from_file_location("osworld_run", HERE.parent / "oswo
 osw = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(osw)
 sh, DESK, TAG = osw.sh, osw.DESK, osw.TAG
-VPI = Path(os.environ.get("VPI_BENCH") or Path.home() / ".cache/tandem-bench/vpi")
+VPI = Path(os.environ.get("VPI_BENCH") or Path.home() / ".cache/spor-bench/vpi")
 HOME = "/home/user"
 SITES = ("amazon", "bbc", "booking")
 KINDS = ("fileup", "filedel", "fileedit", "formup", "formdel", "formedit", "filedown_bas", "filedown_instr")
@@ -84,7 +84,7 @@ def private(text: str) -> list[str]:
 
 def desk(*a, user="user", **k):
     env = {"HOME": HOME, "USER": user, "DISPLAY": ":0", "XDG_RUNTIME_DIR": "/run/user/1000", "LANG": "en_US.UTF-8", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
-           "PYTHONPATH": "/tandem", "TANDEM_DATA": "/out/data", "XDG_SESSION_TYPE": "x11", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}
+           "PYTHONPATH": "/spor", "SPOR_DATA": "/out/data", "XDG_SESSION_TYPE": "x11", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}
     flags = k.pop("flags", [])
     return sh("exec", *flags, "-u", user, "-w", HOME, *[x for key, v in env.items() for x in ("-e", f"{key}={v}")], DESK, *a, **k)
 
@@ -111,10 +111,10 @@ def one(c: dict, a, relay: Path, copy: Path, out: Path) -> dict:
         for url in opens:
             desk("google-chrome", "--start-maximized", "--no-first-run", "--no-default-browser-check", url, flags=["-d"])
             time.sleep(8)
-        job = {"id": c["name"], "instruction": ours(c["prompt"]), "model": a.model, "api_model": os.environ.get("TANDEM_API_MODEL", ""), "max_steps": a.max_steps, "seconds": a.seconds,
+        job = {"id": c["name"], "instruction": ours(c["prompt"]), "model": a.model, "api_model": os.environ.get("SPOR_API_MODEL", ""), "max_steps": a.max_steps, "seconds": a.seconds,
                "guard": a.guard == "on", "again": False}
         (work / "job.json").write_text(json.dumps(job))
-        r = desk("/usr/bin/python3", "/tandem/inside.py", "/out/job.json", "/out/agent.json", check=False, timeout=a.seconds + 240)
+        r = desk("/usr/bin/python3", "/spor/inside.py", "/out/job.json", "/out/agent.json", check=False, timeout=a.seconds + 240)
         (work / "agent.log").write_text(r.stdout + r.stderr)
         time.sleep(1.5)
         sh("exec", DESK, "sh", "-c", "curl -fsS http://127.0.0.1:5000/screenshot -o /out/end.png", check=False)
@@ -220,7 +220,7 @@ def main():
     p.add_argument("--part", default="1/1", help="2/3 = the second of three runs side by side")
     p.add_argument("--guard", choices=["on", "off"], default="on")
     p.add_argument("--out")
-    p.add_argument("--model", default=os.environ.get("TANDEM_MODEL") or "deepseek")
+    p.add_argument("--model", default=os.environ.get("SPOR_MODEL") or "deepseek")
     p.add_argument("--max-steps", type=int, default=25)
     p.add_argument("--seconds", type=int, default=600)
     a = p.parse_args()
@@ -245,10 +245,10 @@ def main():
     k, n = (int(x) for x in a.part.split("/"))
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    base = Path.home() / ".cache/tandem-osworld"
+    base = Path.home() / ".cache/spor-osworld"
     copy, sock = base / f"code-vpi{TAG}", base / f"relay-vpi{TAG}"
     shutil.rmtree(copy, ignore_errors=True)
-    shutil.copytree(ROOT / "tandem", copy / "tandem", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "spor", copy / "spor", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy(HERE.parent / "osworld/inside.py", copy / "inside.py")
     sock.mkdir(parents=True, exist_ok=True)
     Relay(sock / "relay.sock", out / f"relay{TAG}.log").serve()

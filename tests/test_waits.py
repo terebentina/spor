@@ -1,4 +1,4 @@
-"""How long OpenView waits, and for what: a program that is starting, a small change on the screen, a window that is one large text field."""
+"""How long Spor waits, and for what: a program that is starting, a small change on the screen, a window that is one large text field."""
 import subprocess
 import sys
 import time as real_time
@@ -10,8 +10,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.fakes import TMP, FakeBackend, FakeBrain, el  # noqa: E402  (first: it points the data folder somewhere else)
-from tandem import agent as agent_mod, settle, vision  # noqa: E402
-from tandem.agent import Agent, Options  # noqa: E402
+from spor import agent as agent_mod, settle, vision  # noqa: E402
+from spor.agent import Agent, Options  # noqa: E402
 
 
 class Clock:
@@ -110,7 +110,6 @@ class OpenAppTest(unittest.TestCase):
         self.assertEqual(said, "it was already open; the window in front is now 'Calculator'")
         self.assertLess(t, 1.0)
 
-    @unittest.skipIf(sys.platform == "win32", "Windows does not tell how a program it opened has ended")
     def test_a_program_that_ends_without_a_window(self):
         said, t = self.start(Screen([1, "Page", "firefox"]), lambda c, s: None, code=127)
         self.assertRegex(said, r"^error: text editor ended at once \(code 127\) and opened no window; the window in front is 'Page'")
@@ -163,13 +162,6 @@ class AnotherPictureTest(unittest.TestCase):
         b = FakeBackend()
         b.frame = lambda: (now, 0.0)
         self.assertTrue(vision.wait_settled(b, self.a, quiet=0.05)[1])
-
-    def test_a_blinking_caret_is_neither_a_change_nor_unrest(self):
-        clock, dark = Clock(), self.a.copy()
-        dark[100:118, 50:52] = 0
-        look = settle.Look(lambda: dark if int(clock.now * 5) % 2 else self.a, self.a, clock=clock.time, sleep=clock.sleep)
-        _, changed, t, how = look.wait()
-        self.assertEqual((changed, how), (False, "nothing"))
 
 
 class OneLargeFieldTest(unittest.TestCase):

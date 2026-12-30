@@ -1,6 +1,6 @@
 # Shortcomings and what's coming
 
-OpenView is a week-old project. This page says plainly what it cannot do yet and what gets fixed next.
+Spor is a week-old project. This page says plainly what it cannot do yet and what gets fixed next.
 Smaller bugs, with details, are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Want to help? Pick anything below and see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -15,18 +15,15 @@ Smaller bugs, with details, are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Want to h
 - Most tests used a free model that sees **one still picture per step**. Tasks that need judging pictures
   ("the slides that show people") fail with a text-only model.
 - Things outside the visible part of a long list sometimes need a scroll first.
-- On Windows only the main screen is seen when several screens are connected. On KDE all of them are, tested with virtual monitors only.
+- Several screens were tested with virtual monitors only.
 
 **Platforms**
-- **Linux:** tested on KDE Plasma 6 Wayland. GNOME, X11 desktops and other distributions are barely tested.
-- **Windows:** the desktop test passes on a real Windows machine in CI, but no full tasks with a model have run on
-  real Windows yet. Edge drop-downs do not list their choices in advance (choosing still works).
-- **macOS:** not supported.
+- Tested on KDE Plasma 6 Wayland. GNOME, X11 desktops and other distributions are barely tested.
 
 **Privacy**
 - With a cloud model, screenshots and screen text go to that provider. Hidden windows are blacked out first, but
   what is on the visible window is sent. Only the local model keeps everything on your PC.
-- The session log keeps what you said to OpenView. Of talk that was not meant for it, only the number of words is kept.
+- The session log keeps what you said to Spor. Of talk that was not meant for it, only the number of words is kept.
 
 **Safety**
 - Asking before risky steps is good but not perfect: in our approval test with the free model (on the half of the cases we tuned on) it asked about
@@ -36,14 +33,15 @@ Smaller bugs, with details, are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Want to h
 
 **Phone link**
 - Tested with a simulated phone (Chrome at phone size), not yet on a real phone.
-- Unlock from the phone works only on Linux, only while you are logged in (locked screen), and only on your own
-  network. It cannot log you in after a restart or a log-out. Windows does not let any app unlock it, so on Windows
-  the phone can lock the PC and keep it awake, not unlock it.
+- The Android app is tested on an emulator, not yet on a real phone. It does not lock or unlock the
+  computer, and tells you about a question only while it is open.
+- Unlock from the phone works only while you are logged in (locked screen), and only on your own
+  network. It cannot log you in after a restart or a log-out.
 
 **Voice**
-- Talking over OpenView needs PipeWire's echo cancellation (`--echo-cancel load`), and it was measured with
-  synthetic sound only. Without it, and on Windows, the microphone is muted while OpenView speaks.
-- With a TV as loud as you, OpenView misses about half of the calls. Listening knows English only.
+- Talking over Spor needs PipeWire's echo cancellation (`--echo-cancel load`), and it was measured with
+  synthetic sound only. Without it, the microphone is muted while Spor speaks.
+- With a TV as loud as you, Spor misses about half of the calls. Listening knows English only.
 
 ## Coming next
 
@@ -52,20 +50,16 @@ Smaller bugs, with details, are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Want to h
 2. **Zero-retention mode.** One switch that uses only providers with zero data retention (or the local model),
    stops writing screenshots and speech to the session log, and wipes the session folder when the task ends.
 3. **Better local model.** A bigger local model that sees pictures, so private work never needs the cloud.
-4. **Real Windows runs.** The same task sets as Linux on a Windows PC, with numbers in the README.
-5. **More live-video models.** OpenAI's live model (video over WebRTC) next to Gemini Live.
-6. **Phone on a real phone.** Test the phone link on Android and iPhone, and add Wake-on-LAN for a sleeping PC.
-7. **GNOME and X11.** Run the Linux task sets there and fix what breaks.
-8. **Barge-in in a real room.** Measure talking over OpenView with real microphones and speakers, and bring it to
-   Windows.
-9. **A held-out OSWorld run.** The 0.74 OSWorld score is from a second run after reading the first run's failures,
+4. **More live-video models.** OpenAI's live model (video over WebRTC) next to Gemini Live.
+5. **Phone on a real phone.** Test the phone link on Android and iPhone, and add Wake-on-LAN for a sleeping PC.
+6. **GNOME and X11.** Run the task sets there and fix what breaks.
+7. **Barge-in in a real room.** Measure talking over Spor with real microphones and speakers.
+8. **A held-out OSWorld run.** The 0.74 OSWorld score is from a second run after reading the first run's failures,
    so it is not held out. A run on tasks nobody looked at comes next.
 
 ## Later
 
-- macOS (screen capture, input and accessibility all need their own code).
-- Teach by showing: do a task once, OpenView repeats it.
-- Several screens on Windows.
+- Teach by showing: do a task once, Spor repeats it.
 - A plugin system for app-specific skills.
 
 Ideas and bug reports are welcome as GitHub issues.

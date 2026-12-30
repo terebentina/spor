@@ -1,4 +1,4 @@
-"""tandem/bulk.py against a stand-in program on a bus of our own: right answers, a silent program, a cut line, a part that never answers.
+"""spor/bulk.py against a stand-in program on a bus of our own: right answers, a silent program, a cut line, a part that never answers.
 Run: python -m pytest tests/test_bulk.py. Whether the lists of real programs stay the same: tests/read_same.py."""
 import os
 import random
@@ -12,10 +12,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-if sys.platform == "win32":
-    pytest.skip("only Linux has this bus", allow_module_level=True)
 pytest.importorskip("gi")
-from tandem import bulk  # noqa: E402
+from spor import bulk  # noqa: E402
 
 SHOWS = 1 << 25 | 1 << 30
 ROLE = {"application": 75, "frame": 23, "push button": 43, "entry": 79, "dialog": 16, "document web": 95, "paragraph": 73, "label": 29, "combo box": 11, "menu item": 35, "list": 31, "filler": 20}
@@ -185,7 +183,7 @@ def tree(tmp_path, monkeypatch):
     def make(top, how=None, **kw):
         prog = Program(str(tmp_path), top, **kw)
         monkeypatch.setitem(os.environ, "AT_SPI_BUS_ADDRESS", f"unix:path={prog.path},guid=1")
-        monkeypatch.delitem(os.environ, "TANDEM_BULK", raising=False)
+        monkeypatch.delitem(os.environ, "SPOR_BULK", raising=False)
         bulk.drop()
         return prog, bulk.tree(Lib(prog, "/root"), 1, texts={"entry"}, blocks={"paragraph"}, **(how or {}))
     yield make
@@ -308,7 +306,7 @@ def test_the_library_object_is_found_again(tree):
 
 
 def test_without_an_address_the_old_way_is_used(monkeypatch):
-    monkeypatch.delitem(os.environ, "TANDEM_BULK", raising=False)
+    monkeypatch.delitem(os.environ, "SPOR_BULK", raising=False)
     with pytest.raises(bulk.Broken):
         bulk.tree(object(), 1)
     monkeypatch.setitem(os.environ, "AT_SPI_BUS_ADDRESS", "unix:path=/nowhere/at/all")
@@ -318,7 +316,7 @@ def test_without_an_address_the_old_way_is_used(monkeypatch):
 
 
 def test_a_thing_that_is_gone_says_so_in_words_that_are_known():
-    from tandem.a11y_linux import GONE
+    from spor.a11y_linux import GONE
     with pytest.raises(Exception) as e:
         bulk.Gone().get_name()
     assert GONE.search(str(e.value))
@@ -371,7 +369,7 @@ def test_a_dialog_that_has_just_come_up_is_seen_at_once(tmp_path, monkeypatch):
     """hands._save_as made a list right before, and for a second the dialog was looked for in that one."""
     import importlib.util
     from gi.repository import Atspi
-    spec = importlib.util.spec_from_file_location("tandem.a11y_linux_alone", bulk.__file__.replace("bulk.py", "a11y_linux.py"))      # other tests put a stand-in into the module itself
+    spec = importlib.util.spec_from_file_location("spor.a11y_linux_alone", bulk.__file__.replace("bulk.py", "a11y_linux.py"))      # other tests put a stand-in into the module itself
     a11y = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(a11y)
     monkeypatch.setitem(ROLE, "file chooser", 19)
@@ -396,7 +394,7 @@ def test_a_dialog_that_has_just_come_up_is_seen_at_once(tmp_path, monkeypatch):
     win = Thing("frame", "a.txt", (0, 0, 640, 400), [Thing("entry", "", (0, 60, 640, 300), text="hello")], SHOWS | 2)
     prog = Program(str(tmp_path), Thing("application", "mousepad", kids=[win]))
     monkeypatch.setitem(os.environ, "AT_SPI_BUS_ADDRESS", f"unix:path={prog.path},guid=1")
-    monkeypatch.delitem(os.environ, "TANDEM_BULK", raising=False)
+    monkeypatch.delitem(os.environ, "SPOR_BULK", raising=False)
     bulk.drop()
     desk = type("Desk", (), {"get_child_count": lambda s: 1, "get_child_at_index": lambda s, i: Whole(prog, "/root")})()
     monkeypatch.setattr(Atspi, "get_desktop", lambda i: desk)

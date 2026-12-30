@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem import sandbox  # noqa: E402
+from spor import sandbox  # noqa: E402
 
 LAYOUTS = ["de", "fr", "ru", "us"]
 TEXT = {"de": "Zum Beispiel: yz YZ @{[\\~|^`€ß]} 1/2=0,5 'x' \"y\" #7", "fr": "Voilà: aqwz AQWZ @{[\\~|^`€é]} 1/2=0.5; (n°7) !", "ru": "Привет, мир! 1/2 = 0.5; №7 (Ёж)",
@@ -34,8 +34,8 @@ b = None
 try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-    from tandem.backends import wayland
-    from tandem.backends.wayland import GLib
+    from spor.backends import wayland
+    from spor.backends.wayland import GLib
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop().start()

@@ -10,7 +10,7 @@ from pathlib import Path
 faulthandler.dump_traceback_later(80, exit=True)      # it says where it hangs
 
 sys.path.insert(0, os.getcwd())
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 APP = '''
 import gi, sys
@@ -43,14 +43,14 @@ try:
     os.environ.update(sb.a11y_env())
     os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
     os.environ["XDG_CONFIG_HOME"] = str(sb.home / ".config")
-    from tandem.backends import wayland
+    from spor.backends import wayland
     wayland.STATE_DIR = sb.dir / "state"
     wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
     b = wayland.WaylandDesktop(stop_shortcut=None).start()
     from tests.fakes import FakeBrain, FakeOverlay
-    from tandem.agent import Options
-    from tandem.later import Later
-    from tandem.session import Session
+    from spor.agent import Options
+    from spor.later import Later
+    from spor.session import Session
     app, words = sb.dir / "app.py", sb.dir / "words"
     app.write_text(APP)
 
@@ -72,7 +72,7 @@ try:
     s = Session(b, FakeBrain([]), str(sb.home), None, [str(sb.home)], Options(speed="fast"), overlay=FakeOverlay(), log=said.append)
     s.later = Later(sb.dir / "later.json", downloads=sb.home, eyes=s._eyes())
     s.notify = lambda t: None
-    s._while_idle("OpenView, tell me when it says finished")
+    s._while_idle("Hey Spor, tell me when it says finished")
     check("it waits for the words", any("I will tell you when" in x for x in said), said)
     start("In front", sb.dir / "none")
     until(lambda: b.active_window() and b.active_window()["c"].endswith("In front"))

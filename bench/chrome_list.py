@@ -65,7 +65,7 @@ class Tab:
 
 def tree(b, limit=7000):
     """Everything in the page as it is listed: [parent, role, name, x, y, w, h, showing], and the things themselves."""
-    from tandem.a11y_linux import Atspi, S
+    from spor.a11y_linux import Atspi, S
     CT, rows, accs = Atspi.CoordType.SCREEN, [], []
 
     def walk(acc, parent, depth):
@@ -97,7 +97,7 @@ def tree(b, limit=7000):
 
 
 def look(b, tab, name):
-    from tandem import aim
+    from spor import aim
     first = tab.js(JS)
     t0 = time.time()
     rows, accs = tree(b)
@@ -122,14 +122,14 @@ def look(b, tab, name):
 
 
 def survey(a):
-    from tandem.sandbox import Sandbox
+    from spor.sandbox import Sandbox
     k, n = map(int, a.part.split("/"))
     port = 9400 + k
     sb = Sandbox(f"cl{k}", 60 + k, size=(1920, 1080), kind="wayland").start(fresh=True)
     try:
         os.environ.update(sb.a11y_env())
         os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-        from tandem.backends import wayland
+        from spor.backends import wayland
         wayland.STATE_DIR = sb.dir / "state"
         wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
         b = wayland.WaylandDesktop().start()

@@ -5,10 +5,11 @@ import time
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 from tests.session_world import Quiet
 
-from tandem.later import Later, following, parse
+from spor.later import Later, following, parse
 
 NOW = datetime(2026, 12, 23, 14, 0).timestamp()          # a Wednesday, two in the afternoon
 
@@ -134,7 +135,7 @@ class ListTest(unittest.TestCase):
 
 class TroubleTest(unittest.TestCase):
     def test_no_error_numbers_for_the_user(self):
-        from tandem.session import in_words
+        from spor.session import in_words
         for e in ("<urlopen error [Errno 111] Connection refused>", "<urlopen error [Errno -3] Temporary failure in name resolution>", "The read operation timed out"):
             for local in (True, False):
                 self.assertNotRegex(in_words(e, local), r"Errno|urlopen|operation")
@@ -144,6 +145,9 @@ class TroubleTest(unittest.TestCase):
 class SessionTest(Quiet):
     def setUp(self):
         super().setUp()
+        ring = mock.patch("spor.session.chime")
+        self.chime = ring.start()
+        self.addCleanup(ring.stop)
         self.w = self.world()
         self.now = [time.time()]
         self.s = self.w.s
@@ -156,19 +160,20 @@ class SessionTest(Quiet):
         self.s._tick_later()
 
     def test_a_timer_needs_no_model_and_shows_a_clock(self):
-        self.s._while_idle("OpenView, set a timer for ten minutes")
+        self.s._while_idle("Hey Spor, set a timer for ten minutes")
         self.assertFalse(self.s.running())
         self.assertIn("10 minutes. Starting now.", " ".join(t for _, t in self.w.said))
         self.due(1)
         self.assertEqual(self.s._clock["total"], 600)
         self.due(600)
+        self.chime.assert_called_once_with()
         self.assertIn("Your 10-minute timer is done.", " ".join(t for _, t in self.w.said))
         self.assertIsNone(self.s._clock)
         self.s._while_idle("stop")                      # without the name: it has just rung
         self.assertFalse(self.s.later.hush())
 
     def test_a_plan_becomes_a_task(self):
-        self.s._while_idle("OpenView, in ten minutes open the report and fix the title")
+        self.s._while_idle("Hey Spor, in ten minutes open the report and fix the title")
         self.assertFalse(self.s.running())
         began = []
         self.s.start_task = lambda goal, **k: began.append(goal)
@@ -176,7 +181,7 @@ class SessionTest(Quiet):
         self.assertEqual(began, ["open the report and fix the title"])
 
     def test_when_is_answered_without_the_name(self):
-        self.s._while_idle("OpenView, remind me to call the bank")
+        self.s._while_idle("Hey Spor, remind me to call the bank")
         self.s._while_idle("in ten minutes")
         self.assertEqual([i["text"] for i in self.s.later.items], ["call the bank"])
 

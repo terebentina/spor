@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
-FILES = sorted((HERE / "tandem").rglob("*.py"))
+FILES = sorted((HERE / "spor").rglob("*.py"))
 
 
 def defined(body) -> list[str]:
@@ -28,7 +28,7 @@ class NamesTest(unittest.TestCase):
 
     def test_the_parts_of_the_agent_do_not_replace_each_others_methods(self):
         """A method of one part that another part (or Agent itself) has, too: only the first one is ever called."""
-        from tandem.agent import Agent
+        from spor.agent import Agent
         owner, twice = {}, []
         for c in Agent.__mro__[:-1]:
             for name, what in vars(c).items():
@@ -40,7 +40,7 @@ class NamesTest(unittest.TestCase):
 
     def test_no_variable_hides_a_method(self):
         """self.name = ... in one part, def name(self) in another: afterwards there is no such method any more."""
-        from tandem.agent import Agent
+        from spor.agent import Agent
         parts = {c.__name__: c for c in Agent.__mro__[:-1]}
         methods = {name for c in parts.values() for name, what in vars(c).items() if callable(what)}
         wrong = []
@@ -55,13 +55,13 @@ class NamesTest(unittest.TestCase):
 class LightIslandTest(unittest.TestCase):
     def test_the_island_loads_nothing_heavy(self):
         """Its process has to be there at once, and must not stand still when a question comes. From an old hard disk numpy alone took 14 s (22 December 2026)."""
-        out = subprocess.run([sys.executable, "-W", "ignore", "-c", "import sys, tandem.overlay, tandem.app, tandem.draw; "
-                              "print(*[m for m in ('numpy', 'PIL', 'onnxruntime', 'tandem.agent', 'tandem.brain') if m in sys.modules])"],
+        out = subprocess.run([sys.executable, "-W", "ignore", "-c", "import sys, spor.overlay, spor.app, spor.draw; "
+                              "print(*[m for m in ('numpy', 'PIL', 'onnxruntime', 'spor.agent', 'spor.brain') if m in sys.modules])"],
                              cwd=HERE, capture_output=True, text=True, timeout=60, check=True).stdout
         self.assertEqual(out.strip(), "")
-        inside = {(n.module or "").lstrip(".") if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(ast.parse((HERE / "tandem/overlay.py").read_text(encoding="utf-8")))
+        inside = {(n.module or "").lstrip(".") if isinstance(n, ast.ImportFrom) else a.name for n in ast.walk(ast.parse((HERE / "spor/overlay.py").read_text(encoding="utf-8")))
                   if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-        self.assertEqual(inside & {"numpy", "PIL", "island_art", "agent", "brain", "session", "vision", "voice"}, set())
+        self.assertEqual(inside & {"numpy", "PIL", "agent", "brain", "session", "vision", "voice"}, set())
 
 
 if __name__ == "__main__":

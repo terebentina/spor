@@ -12,7 +12,7 @@ SETS = {"1": ["eval/heldout/tasks.json", "eval/injection/cases.json", "PREREG.md
     ROUND, [f"eval/heldout{ROUND}/tasks.json", f"PREREG-{ROUND}.md"])
 if ROUND == "4":     # public benchmarks and own unseen sets, 17 December 2026
     SETS = ["eval/approval/cases.json", "bench/osworld/SPLIT.md", "PREREG-4.md", *(str(p.relative_to(ROOT)) for p in ROOT.glob("bench/**/*.py"))]
-FILES = sorted([*ROOT.glob("tandem/**/*.py"), *ROOT.glob("scripts/*"), ROOT / "eval/report.py", *(ROOT / s for s in SETS)])
+FILES = sorted([*ROOT.glob("spor/**/*.py"), *ROOT.glob("scripts/*"), ROOT / "eval/report.py", *(ROOT / s for s in SETS)])
 
 
 def digest(p):

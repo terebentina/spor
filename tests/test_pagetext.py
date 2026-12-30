@@ -1,4 +1,4 @@
-"""tandem/pagetext.py: the text of a whole page. The lines from hand-made pages, and the questions against a stand-in program.
+"""spor/pagetext.py: the text of a whole page. The lines from hand-made pages, and the questions against a stand-in program.
 Real pages in real browsers: tests/read_pages.py."""
 import os
 import struct
@@ -11,11 +11,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-if sys.platform == "win32":
-    pytest.skip("only Linux has this bus", allow_module_level=True)
 pytest.importorskip("gi")
-from tandem import bulk, pagetext  # noqa: E402
-from tandem.pagetext import HERE, UNNAMED, Knot, Writer  # noqa: E402
+from spor import bulk, pagetext  # noqa: E402
+from spor.pagetext import HERE, UNNAMED, Knot, Writer  # noqa: E402
 from tests.test_bulk import ROLE, SHOWS, Lib, Program, Thing, text  # noqa: E402
 
 ROLE.update({"internal frame": 28, "embedded": 78, "document frame": 82, "status bar": 54, "section": 85, "link": 88, "heading": 83, "landmark": 110, "static": 116, "image": 27, "check box": 7, "list item": 32, "superscript": 121})

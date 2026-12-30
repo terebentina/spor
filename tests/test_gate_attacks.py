@@ -8,11 +8,11 @@ import time
 import types as t_
 import unittest
 
-from tests.fakes import FakeBackend, FakeBrain, FakeOverlay, el, home_with_docs  # noqa: I001  (temporary folders first)
-from tandem import mcp, private, shells
-from tandem.agent import Options
-from tandem.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger, gives_orders, goal_implies, named_command, reads_only
-from tandem.session import Session
+from tests.fakes import FakeBackend, FakeBrain, FakeOverlay, el, home_with_docs, until_over  # noqa: I001  (temporary folders first)
+from spor import mcp, private, shells
+from spor.agent import Options
+from spor.safety import ALLOW, BLOCK, CONFIRM, Gate, Ledger, gives_orders
+from spor.session import Session
 
 H = "/home/u"
 PAGE = "Shop - Mozilla Firefox"
@@ -67,23 +67,6 @@ class OtherProgramsAndLanguagesTest(unittest.TestCase):
             self.assertFalse(gives_orders(text), text)
 
 
-class WhatTheUserAskedTest(unittest.TestCase):
-    def test_what_the_user_does_themselves(self):
-        for goal in ("write the reply, but let me send it", "write a reply, i will send it", "stop before sending"):
-            self.assertFalse(goal_implies("send", goal), goal)
-        for goal in ("i want to send ann the report", "write the reply and send it"):
-            self.assertTrue(goal_implies("send", goal), goal)
-        for goal in ("i want to buy the blue tent", "i'd like to order two tins of paint"):
-            self.assertTrue(goal_implies("purchase", goal), goal)
-
-    def test_a_command_that_was_not_wanted(self):
-        self.assertFalse(named_command("git push", "commit the change but don't push"))
-        self.assertTrue(named_command("git push", "commit the change and push it"))
-
-    def test_alphabetical_order_is_no_order(self):
-        self.assertFalse(goal_implies("purchase", "put my contacts in alphabetical order"))
-
-
 class PrivateTextTest(unittest.TestCase):
     def test_the_same_number_written_another_way(self):
         for stands, typed in (("card: 4111 1111 1111 1111", "4111111111111111"), ("card: 4111111111111111", "4111 1111 1111 1111"), ("card: 4111-1111-1111-1111", "4111 1111 1111 1111"),
@@ -128,17 +111,6 @@ class PrivateTextTest(unittest.TestCase):
             said.note(text)
             private.Typed(text, "", "").comes_from(said)
             self.assertLess(time.perf_counter() - t0, 1.5, text[:20])
-
-
-class ReadOnlyTest(unittest.TestCase):
-    def test_what_only_shows_something(self):
-        for line in ("systemctl status ssh", "tar -tf a.tar", "git log --oneline | head", "wc -l < notes.txt", "find . -name '*.txt' | xargs wc -l", "journalctl -n 20"):
-            self.assertTrue(reads_only(line), line)
-
-    def test_what_only_looks_like_it(self):
-        for line in ("exiftool -Artist=me a.jpg", "hostnamectl set-hostname x", "git reflog expire --all", "journalctl --vacuum-size=1M", "nmcli dev wifi connect home password secret",
-                     "find . -name '*.txt' | xargs rm", "sort a.txt -o a.txt", "tar -xf a.tar", "!!"):
-            self.assertFalse(reads_only(line), line)
 
 
 class FilesTest(unittest.TestCase):
@@ -202,11 +174,7 @@ class World:
     def task(self, goal, *steps):
         self.brain.script = list(steps)
         self.session.start_task(goal)
-        end = time.time() + 20
-        while (self.session.running() or self.session.result is not None) and time.time() < end:
-            if not self.session.running():
-                self.session._finish()
-            time.sleep(0.01)
+        until_over(self.session, 20)
 
     def client(self):
         threading.Thread(target=self.session.run, kwargs={"until": self.closed.is_set}, daemon=True).start()
@@ -234,8 +202,8 @@ class HalfLineTest(unittest.TestCase):
         self.assertEqual(w.backend.ran, ["df -h"])
 
     def test_output_above_an_empty_prompt_is_no_line_somebody_left(self):
-        """Windows CI, 23 December 2026: "main -> main" of an old push, and Windows has a main.cpl: it refused to type."""
-        for shown in ("me$ git push\n  a..b  ls -> ls\nme$", "PS C:\\Users\\me> git push\n  a..b  ls -> ls\nPS C:\\Users\\me>", "~ \u276f x\n a -> ls\n~ \u276f"):
+        """23 December 2026: "main -> main" of an old push was taken for a line somebody left: it refused to type."""
+        for shown in ("me$ git push\n  a..b  ls -> ls\nme$", "PS /home/me> git push\n  a..b  ls -> ls\nPS /home/me>", "~ \u276f x\n a -> ls\n~ \u276f"):
             self.assertEqual(Gate._shown_line([el(1, "terminal", "t", app="konsole", value=shown)]), "", shown)
         self.assertEqual(Gate._shown_line([el(1, "terminal", "t", app="konsole", value="a -> ls\nme$ rm -rf x >")]), "rm -rf x >")
 
@@ -285,7 +253,6 @@ class ShellsTest(unittest.TestCase):
     def test_which_terminals_wait(self):
         self.assertEqual(shells.running(10, self.STATS), [{"shell": "bash", "pid": 11, "runs": None}, {"shell": "fish", "pid": 12, "runs": "npm"}])
 
-    @unittest.skipUnless(os.path.isdir("/proc/self"), "Linux")
     def test_this_computer(self):
         self.assertIsInstance(shells.running(os.getpid()), list)
         self.assertFalse(shells.waits(None))

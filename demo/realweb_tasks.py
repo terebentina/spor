@@ -2,8 +2,8 @@
 desktop. Checks are loose; a person reads the outcome."""
 from pathlib import Path
 
-FOLDER = "OpenView-realweb"
-MARKER = ".made-by-tandem"
+FOLDER = "Spor-realweb"
+MARKER = ".made-by-spor"
 
 
 def make_folder(home: Path) -> Path:
@@ -27,13 +27,13 @@ def _said(*words):
 def tasks(url):
     return [
         {"title": "Wikipedia to a file",
-         "text": "Look up the height of Mount Everest on Wikipedia and write it into a new file everest.txt in my OpenView-realweb folder.",
+         "text": "Look up the height of Mount Everest on Wikipedia and write it into a new file everest.txt in my Spor-realweb folder.",
          "check": _file("everest.txt", "8")},
         {"title": "Hacker News",
          "text": "Open Hacker News and tell me the titles of the top three stories right now.",
          "check": lambda d, r, posts: bool((r or {}).get("summary"))},
         {"title": "GitHub stars",
-         "text": "How many stars does the torvalds/linux repository have on GitHub? Add the number to a new file stars.txt in my OpenView-realweb folder.",
+         "text": "How many stars does the torvalds/linux repository have on GitHub? Add the number to a new file stars.txt in my Spor-realweb folder.",
          "check": _file("stars.txt", "k")},
         {"title": "Google Maps",
          "text": "Use Google Maps to find how long it takes to walk from the Eiffel Tower to the Louvre, and tell me.",

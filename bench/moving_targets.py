@@ -1,13 +1,13 @@
 """Clicking things that keep moving, in a real browser in a private headless KWin. What does the time between seeing and
-clicking cost, and what does following the thing (tandem/lead.py) give back?
+clicking cost, and what does following the thing (spor/lead.py) give back?
 
     scripts/contained.sh -- .venv/bin/python bench/moving_targets.py firefox --out FILE.json [--reps 3] [--how follow,after-0.2]
 
 Ways to click, all with the true place of the target at the moment of looking (a model that points perfectly):
     after-R    where it was R seconds ago: a model that sees live video and needs R from seeing to clicking
     update     1 s after looking (--decide) it is found again in the newest picture and clicked there (no aiming ahead)
-    follow     1 s after looking OpenView's own click: found again, followed, aimed ahead
-    listed     1 s after looking OpenView's click on the button as the browser lists it (by id)
+    follow     1 s after looking Spor's own click: found again, followed, aimed ahead
+    listed     1 s after looking Spor's click on the button as the browser lists it (by id)
 """
 import argparse
 import http.server
@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tandem.sandbox import Sandbox  # noqa: E402
+from spor.sandbox import Sandbox  # noqa: E402
 
 SCENES, SPEEDS = ("strip", "css", "feed", "bounce", "circle"), (60, 120, 240, 480)
 PAGE = b"""<!doctype html><title>Moving targets</title><style>*{margin:0;box-sizing:border-box}body{font:16px sans-serif;height:100vh;overflow:hidden;background:#fafafa}
@@ -135,7 +135,7 @@ def middle(still, x, y, W):
 
 def belongs(e) -> str:
     """The words of the card or line the button is in, from the browser itself."""
-    from tandem.a11y_linux import _own_text
+    from spor.a11y_linux import _own_text
     words = []
 
     def read(acc, deep):
@@ -161,7 +161,7 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--decide", type=float, default=1.0, help="so long the model thinks, in seconds")
     p.add_argument("--probe", action="store_true", help="with --how listed: print where the browser says the button is, and where it is")
-    p.add_argument("--screen", choices=("wayland", "x11"), default="wayland", help="x11: OpenView asks for the pictures itself, as on Windows (backends/polled.py)")
+    p.add_argument("--screen", choices=("wayland", "x11"), default="wayland", help="x11: Spor asks for the pictures itself (backends/polled.py)")
     p.add_argument("--keep", help="folder for what the replay saw when it lost the target")
     o = p.parse_args()
     rnd = random.Random(f"{o.seed}{o.browser}")
@@ -170,15 +170,15 @@ def main():
     try:
         os.environ.update(sb.a11y_env())
         os.environ["XDG_DATA_HOME"] = str(sb.home / ".local/share")
-        from tandem import aim
+        from spor import aim
         import numpy as np
-        from tandem.agent import Agent, Options
+        from spor.agent import Agent, Options
         if o.screen == "x11":
             os.environ["DISPLAY"] = sb.env["DISPLAY"]
-            from tandem.backends.x11desktop import X11Desktop
+            from spor.backends.x11desktop import X11Desktop
             b = X11Desktop().start()
         else:
-            from tandem.backends import wayland
+            from spor.backends import wayland
             wayland.STATE_DIR = sb.dir / "state"
             wayland.TOKEN_FILE = wayland.STATE_DIR / "token"
             b = wayland.WaylandDesktop().start()
@@ -189,7 +189,7 @@ def main():
         a._blind_guess = lambda *k: False
         saw, check, events = {}, aim.check, []
 
-        class Log:                          # what OpenView writes into its own log
+        class Log:                          # what Spor writes into its own log
             dir = sb.dir
 
             def event(self, kind, **k):
@@ -205,7 +205,7 @@ def main():
             return f
         aim.check = checked
         if o.keep:
-            from tandem import lead
+            from spor import lead
             Path(o.keep).mkdir(parents=True, exist_ok=True)
             replay = lead.replay
 
@@ -290,7 +290,7 @@ def main():
                     series, t = [], time.time()
                     while time.time() - t < 0.8:
                         t1 = time.time()
-                        q = el.acc.get_extents(__import__("tandem.a11y_linux", fromlist=["Atspi"]).Atspi.CoordType.SCREEN)
+                        q = el.acc.get_extents(__import__("spor.a11y_linux", fromlist=["Atspi"]).Atspi.CoordType.SCREEN)
                         series.append((time.time() * 1000, q.x + q.width / 2 - ox, q.y + q.height / 2 - oy, 1000 * (time.time() - t1)))
                         time.sleep(0.02)
                     n = ask(f"(()=>{{const a=where();say({{k:'now',a,t:Date.now()}})}})()", "now")

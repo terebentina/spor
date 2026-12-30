@@ -1,4 +1,4 @@
-# OpenView logo v2: image-generation prompt
+# Spor logo v2: image-generation prompt
 
 Paste the main prompt as one message. Use the follow-ups after you pick a result.
 
@@ -6,7 +6,7 @@ Paste the main prompt as one message. Use the follow-ups after you pick a result
 
 ## Main prompt
 
-Design an app icon for **OpenView**, an open-source desktop assistant for Linux and Windows. You speak to it ("OpenView, book a room for Thursday"), and it works your own computer in front of you. It asks before anything risky and can undo what it did. The icon should feel calm, honest and well made, like a good open-source tool. It should not feel like a flashy AI startup.
+Design an app icon for **Spor**, an open-source desktop assistant for Linux. You speak to it ("Hey Spor, book a room for Thursday"), and it works your own computer in front of you. It asks before anything risky and can undo what it did. The icon should feel calm, honest and well made, like a good open-source tool. It should not feel like a flashy AI startup.
 
 **Symbol (keep this idea).**
 - An open eye drawn as two smooth arcs, top and bottom. Both corners are left open, so the shape also reads as a wide letter "O".
@@ -48,7 +48,7 @@ Design an app icon for **OpenView**, an open-source desktop assistant for Linux 
 
 1. **Light version.** "Same icon, inverted: tile off-white #F5F5F2, symbol near-black #111214, dot the same green #30D158. Add a 1 px hairline border in black at 10% opacity."
 2. **Symbol only (tray icon).** "Only the eye, bars and dot, with no tile. Make it one flat white colour on a black background, the dot included. It must stay clear at 16 px: make the strokes 15% thicker than in the tile version."
-3. **Wordmark, dark.** "A horizontal logo on #111214, 2400×800 px. On the left is the icon. On the right is the word **OpenView** in a geometric grotesk (Inter Display, Geist or Manrope), semibold, letter spacing −1%, in off-white #F5F5F2. One colour only. The icon height equals the cap height × 1.9."
+3. **Wordmark, dark.** "A horizontal logo on #111214, 2400×800 px. On the left is the icon. On the right is the word **Spor** in a geometric grotesk (Inter Display, Geist or Manrope), semibold, letter spacing −1%, in off-white #F5F5F2. One colour only. The icon height equals the cap height × 1.9."
 4. **Wordmark, light.** "Same wordmark on #F5F5F2 with the word in #111214. Use the dark tile icon."
 5. **Two alternatives to compare.** "Side by side, same colours: (a) the eye-and-wave icon as above; (b) the same eye, but the 5 bars replaced by one short horizontal pill shape with the green dot at its left end, like a status island seen inside an eye."
 
@@ -61,4 +61,4 @@ Design an app icon for **OpenView**, an open-source desktop assistant for Linux 
 - Font: Inter or Geist; numbers in a mono (JetBrains Mono or Geist Mono).
 - No purple/blue radial glows. Flat dark with a subtle grain at most.
 
-When you have the picks, save the 1024 px icon as `tandem/assets/openview-1024.png` (and the light and tray versions next to it). I will trace it to SVG, make the 16–512 px sizes and the tray icon, and swap it into the menu entry, the island, the phone page and the video cards.
+When you have the picks, save the 1024 px icon as `spor/assets/spor-1024.png` (and the light and tray versions next to it). I will trace it to SVG, make the 16–512 px sizes and the tray icon, and swap it into the menu entry, the island, the phone page and the video cards.

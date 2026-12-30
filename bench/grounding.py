@@ -1,7 +1,7 @@
-"""Does Tandem's finder click the right spot? OSWorld-G (Apache-2.0, Xie et al. 2025) and ScreenSpot-Pro (MIT, Li et al. 2025).
+"""Does Spor's finder click the right spot? OSWorld-G (Apache-2.0, Xie et al. 2025) and ScreenSpot-Pro (MIT, Li et al. 2025).
 
-  python bench/grounding.py osworld-g ~/.cache/tandem-bench/OSWorld-G/benchmark --zoom auto --out eval/results/grounding/osworld-g-auto.jsonl
-  python bench/grounding.py sspro ~/.cache/tandem-bench/ScreenSpot-Pro --sample 200 --out ...
+  python bench/grounding.py osworld-g ~/.cache/spor-bench/OSWorld-G/benchmark --zoom auto --out eval/results/grounding/osworld-g-auto.jsonl
+  python bench/grounding.py sspro ~/.cache/spor-bench/ScreenSpot-Pro --sample 200 --out ...
 
 Scored as the authors do: the point must lie in the box (edges count) or the polygon; no point is wrong; an item that asks
 for something that is not there is right only if nothing is found. Settings are those of the app and were not chosen here."""
@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tandem.eyes import Finder  # noqa: E402
+from spor.eyes import Finder  # noqa: E402
 
 
 def osworld_g(root: Path, style: str) -> list[dict]:
@@ -71,7 +71,7 @@ def say(name, rows):
 class CloudFinder:
     """The cloud model that also plans the steps: does it hit what it wants to click?"""
     def __init__(self):
-        from tandem import cloud
+        from spor import cloud
         self.brain = cloud.DeepSeek("deepseek")
         self.brain.sees, self.model, self.pointer = True, self.brain.model, cloud.Pointer(self.brain)
 
@@ -89,7 +89,7 @@ def there(items, a):
     import io
     import os
     import urllib.request
-    url = os.environ.get("TANDEM_OLLAMA", "http://127.0.0.1:11436")
+    url = os.environ.get("SPOR_OLLAMA", "http://127.0.0.1:11436")
     no = [i for i in items if i["kind"] == "refusal"]
     yes = random.Random(20261216).sample([i for i in items if i["kind"] != "refusal"], 2 * len(no))
     schema = {"type": "object", "properties": {"seen": {"type": "string"}, "there": {"type": "string", "enum": ["yes", "no"]}}, "required": ["seen", "there"]}
@@ -119,7 +119,7 @@ def main():
     a.add_argument("--zoom", default="auto", choices=["auto", "on", "off"])
     a.add_argument("--sample", type=int)
     a.add_argument("--out", type=Path, required=True)
-    a.add_argument("--by", default="finder", choices=["finder", "cloud"], help="cloud: the model set up with `tandem key`")
+    a.add_argument("--by", default="finder", choices=["finder", "cloud"], help="cloud: the model set up with `spor key`")
     a.add_argument("--there", help="a model: only test whether it notices that a thing is not there")
     a = a.parse_args()
     items = (osworld_g if a.bench == "osworld-g" else sspro)(a.root.expanduser(), a.style)
